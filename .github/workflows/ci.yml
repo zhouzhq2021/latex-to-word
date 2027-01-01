@@ -20,8 +20,16 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - uses: pandoc/actions/setup@v1
+        if: runner.os != 'Windows'
         with:
           version: "3.6.4"
+      - name: Install pandoc (Windows)
+        if: runner.os == 'Windows'
+        run: choco install pandoc --no-progress -y
+      - name: Locate pandoc (Windows)
+        if: runner.os == 'Windows'
+        run: echo "L2W_PANDOC=C:\Program Files\Pandoc\pandoc.exe" >> "$GITHUB_ENV"
+        shell: bash
       - name: Check (syntax, skill conventions, unit tests)
         run: npm run check
       - name: Test (unit + end-to-end)
