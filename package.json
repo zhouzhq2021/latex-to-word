@@ -50,5 +50,9 @@
     "url": "git+https://github.com/zhouzhq2021/latex-to-word.git"
   },
   "homepage": "https://github.com/zhouzhq2021/latex-to-word#readme",
-  "bugs": "https://github.com/zhouzhq2021/latex-to-word/issues"
+  "bugs": "https://github.com/zhouzhq2021/latex-to-word/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
 }
