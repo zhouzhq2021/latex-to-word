@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { readAux, readAuxFile, readGroup, mergeAux } from "../../src/ast/aux.mjs";
+import { readAux, readAuxFile, readGroup, mergeAux } from "../../src/ast/latex-aux.mjs";
 
 test("readGroup balances nested and escaped braces", () => {
   assert.deepEqual(readGroup("{a{b{c}}d}", 0), ["a{b{c}}d", 10]);

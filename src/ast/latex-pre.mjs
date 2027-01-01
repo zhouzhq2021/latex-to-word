@@ -13,7 +13,7 @@ import path from "node:path";
 import { ceToTex, puTokens, ChemError } from "./math/mhchem.mjs";
 import { expandSiunitx, tokensToTex } from "./math/siunitx.mjs";
 import os from "node:os";
-import { mergeAux, readAuxFile, readGroup } from "./aux.mjs";
+import { mergeAux, readAuxFile, readGroup } from "./latex-aux.mjs";
 
 const NUMBERED_MATH = ["equation", "align", "gather", "multline", "eqnarray", "alignat", "flalign", "subequations"];
 const VERBATIM = ["verbatim", "verbatim*", "Verbatim", "lstlisting", "minted", "comment", "filecontents", "filecontents*", "tikzpicture"];

@@ -21,7 +21,7 @@ jobs:
           node-version: ${{ matrix.node }}
       - uses: pandoc/actions/setup@v1
         with:
-          pandoc-version: "3.6"
+          version: "3.6.4"
       - name: Check (syntax, skill conventions, unit tests)
         run: npm run check
       - name: Test (unit + end-to-end)

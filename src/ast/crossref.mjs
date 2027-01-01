@@ -44,6 +44,12 @@ export function collectTargets(ast, P, ctx) {
         counters.figure += 1;
         set(block.c[0][0], "figure", String(counters.figure));
         visit(block.c[2], numbered);
+      } else if (block.t === "Table") {
+        // Newer pandoc: the \label is the table's own id.
+        if (block.c[0][0]) {
+          counters.table += 1;
+          set(block.c[0][0], "table", String(counters.table));
+        }
       } else if (block.t === "Div") {
         // Tables arrive wrapped in a Div named after their \label.
         const inner = block.c[1];
