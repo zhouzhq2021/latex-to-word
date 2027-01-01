@@ -43,14 +43,17 @@ export const refLink = (label, type, text) => Link(attr("", [], [["reference-typ
 
 /** Plain text of an inline list (approximate: no math conversion). */
 export function plainText(inlines) {
+  if (!Array.isArray(inlines)) return "";
   let out = "";
-  for (const node of inlines ?? []) {
+  for (const node of inlines) {
+    if (!node || typeof node !== "object") continue;
     switch (node.t) {
       case "Str": out += node.c; break;
       case "Space": case "SoftBreak": case "LineBreak": out += " "; break;
       case "Math": out += node.c[1]; break;
       case "Code": out += node.c[1]; break;
       case "RawInline": break;
+      case "Note": out += plainText(node.c.flatMap((block) => block.c ?? [])); break;
       case "Quoted": out += `"${plainText(node.c[1])}"`; break;
       default:
         if (Array.isArray(node.c)) {

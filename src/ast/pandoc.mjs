@@ -111,7 +111,12 @@ export function writeDocx(ast, { cwd, referenceDoc, resourcePath = [], citeproc 
   if (referenceDoc) args.push(`--reference-doc=${referenceDoc}`);
   for (const dir of resourcePath) args.push("--resource-path", dir);
   for (const filter of luaFilters) args.push("--lua-filter", filter);
-  if (toc) args.push("--toc");
+  if (toc) {
+    // A Word TOC field over the headings; the reader refreshes page numbers
+    // on opening (settings.updateFields is set by the OOXML stage).
+    args.push("--toc", `--toc-depth=${toc.depth ?? 3}`);
+    if (toc.title) args.push(`--metadata=toc-title:${toc.title}`);
+  }
   if (citeproc?.enabled !== false && citeproc && (citeproc.bibliography || citeproc.biblatex)) {
     args.push("--citeproc");
     for (const bib of citeproc.bibliography ?? []) args.push(`--bibliography=${bib}`);

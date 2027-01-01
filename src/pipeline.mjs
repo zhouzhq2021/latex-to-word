@@ -132,12 +132,13 @@ export async function exportDocx(options, log = () => {}) {
 
     // 4. pandoc writes the package.
     const citeproc = bibs.length ? { enabled: true, bibliography: bibs, csl: opts.csl } : null;
-    const pass2 = writeDocx(pass1.ast, { cwd, referenceDoc: referencePath, resourcePath, citeproc });
+    const pass2 = writeDocx(pass1.ast, { cwd, referenceDoc: referencePath, resourcePath, citeproc, toc: ctx.toc ? { depth: profile.toc.depth, title: profile.toc.title } : false });
     report.pandocWarnings.push(...pass2.warnings);
+    if (ctx.toc) report.counts.toc = true;
 
     // 5. OOXML stage.
     const pkg = new OpcPackage(pass2.bytes);
-    const { notes, stats } = postProcess(pkg, profile, { equations: ctx.equations, updateFields: Boolean(ctx.updateFields) });
+    const { notes, stats } = postProcess(pkg, profile, { equations: ctx.equations, updateFields: Boolean(ctx.updateFields || ctx.toc) });
     report.notes = notes;
     report.counts = { ...report.counts, ...stats };
 

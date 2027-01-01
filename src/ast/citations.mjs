@@ -296,7 +296,7 @@ export function buildReferenceBlocks(cites) {
       const number = cites.numbers.get(entry.key) ?? entry.index + 1;
       const label = Str(`[${number}]\t`);
       const id = ["ref-" + entry.key, ["l2w-ref"], []];
-      if (entry.type === "biblatex") return Div(id, [Para([label, ...formatBiblatexEntry(entry)])]);
+      if (!entry.blocks) return Div(id, [Para([label, ...formatBiblatexEntry(entry)])]);
       const [first, ...rest] = entry.blocks.length ? entry.blocks : [Plain([])];
       const head = first.t === "Para" || first.t === "Plain" ? Para([label, ...first.c]) : Plain([label]);
       return Div(id, [head, ...rest]);
