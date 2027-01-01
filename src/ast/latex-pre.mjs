@@ -223,7 +223,11 @@ export function labelEquations(text) {
   let counter = 0;
   for (const env of NUMBERED_MATH) {
     const begin = new RegExp(`\\\\begin\\{${env}\\}`, "g");
-    text = text.replace(begin, (match) => `${match}\\label{eq:auto-${++counter}}`);
+    text = text.replace(begin, (match, at) => {
+      const end = text.indexOf(`\\end{${env}}`, at + match.length);
+      if (text.slice(at + match.length, end < 0 ? undefined : end).includes("\\label{")) return match;
+      return `${match}\\label{eq:auto-${++counter}}`;
+    });
   }
   return text;
 }
