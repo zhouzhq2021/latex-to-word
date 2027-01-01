@@ -69,6 +69,7 @@ title: { size: 16pt, bold: true, align: center, before: 0pt, after: 12pt }
 # over the abstract (null for none); keywordsLabel is bolded before the keywords.
 titleBlock:
   abstractTitle: Abstract
+  drop: []                # regexes; paragraphs before the first heading that match are removed
   keywordsLabel: "Keywords:"
   author: { size: null, bold: false, align: center, before: 0pt, after: 6pt, line: null }
   affiliation: { size: 10pt, align: center, before: 0pt, after: 12pt, line: 1.0 }

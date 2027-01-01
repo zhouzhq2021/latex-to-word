@@ -29,7 +29,7 @@ Usage:
   latex-to-word inspect <input>            describe the input; writes nothing
   latex-to-word audit <file.docx> [--json] structural checks on a document
   latex-to-word profiles [name]            list bundled profiles, or print one as YAML
-  latex-to-word profile from-docx <template.docx> [--out profile.yaml]
+  latex-to-word profile from-docx <template.docx> [-o profile.yaml]
   latex-to-word doctor                     check node, pandoc and optional tools
   latex-to-word help | version
 
@@ -140,7 +140,7 @@ export async function run(argv = process.argv.slice(2), io = { out: console.log,
         return 0;
       }
       case "profile": {
-        if (rest[0] !== "from-docx" || !rest[1]) throw new Error("usage: latex-to-word profile from-docx <template.docx> [--out profile.yaml]");
+        if (rest[0] !== "from-docx" || !rest[1]) throw new Error("usage: latex-to-word profile from-docx <template.docx> [-o profile.yaml]");
         const partial = distillProfile(fs.readFileSync(rest[1]));
         const yaml = `# Distilled from ${path.basename(rest[1])} by latex-to-word ${VERSION}.\n# Only what the template says is listed; everything else comes from the\n# profile it inherits. Review before use.\nname: ${path.basename(rest[1], path.extname(rest[1])).toLowerCase().replace(/[^a-z0-9-]+/g, "-")}\ninherits: default\n${stringifyYaml(partial)}`;
         if (args.output) fs.writeFileSync(args.output, yaml);

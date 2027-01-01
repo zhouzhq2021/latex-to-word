@@ -58,6 +58,9 @@ export const DEFAULT_PROFILE = {
   // the body size; line spacings of null the body spacing.
   titleBlock: {
     abstractTitle: "Abstract",
+    // Paragraphs before the first heading matching these patterns are dropped
+    // (running heads, "Short Title: …" boilerplate that follows \maketitle).
+    drop: [],
     keywordsLabel: "Keywords:",
     author: { size: null, bold: false, align: "center", before: "0pt", after: "6pt", line: null },
     affiliation: { size: "10pt", align: "center", before: "0pt", after: "12pt", line: 1.0 },
@@ -249,6 +252,13 @@ export function validateProfile(profile) {
     const block = profile.titleBlock?.[part] ?? {};
     for (const key of ["size", "before", "after", "line"]) numeric(`titleBlock.${part}.${key}`, (v) => (key === "size" ? toHalfPoints(v) : key === "line" ? toLineSpacing(v) : toSpace(v)));
     checkEnum(`titleBlock.${part}.align`, block.align, problems);
+  }
+  for (const [index, pattern] of (profile.titleBlock?.drop ?? []).entries()) {
+    try {
+      new RegExp(pattern);
+    } catch (error) {
+      problems.push({ level: "error", path: `titleBlock.drop.${index}`, message: `invalid regular expression: ${error.message}` });
+    }
   }
   numeric("toc.depth", (v) => {
     if (!(Number.isInteger(v) && v >= 1 && v <= 9)) throw new Error(`${v} is not an integer from 1 to 9`);
@@ -477,7 +487,11 @@ const TITLE_BLOCK_PARTS = ["author", "affiliation", "date", "abstract", "abstrac
 
 function compileTitleBlock(tb, body) {
   // `abstractTitle` is the heading text; `abstractHeading` its paragraph style.
-  const out = { abstractTitle: tb?.abstractTitle ?? null, keywordsLabel: tb?.keywordsLabel ?? "Keywords:" };
+  const out = {
+    abstractTitle: tb?.abstractTitle ?? null,
+    keywordsLabel: tb?.keywordsLabel ?? "Keywords:",
+    drop: (tb?.drop ?? []).map((pattern) => ({ pattern, re: compilePattern(pattern) })),
+  };
   for (const part of TITLE_BLOCK_PARTS) {
     const s = tb?.[part] ?? {};
     out[part] = {

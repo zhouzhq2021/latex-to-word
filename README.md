@@ -1,0 +1,126 @@
+# latex-to-word
+
+**Deterministic LaTeX / Markdown → submission-ready Word (.docx).** A pandoc-based engine with journal profiles, native Word equations, three-line tables, resolved cross-references and citations, line numbers — plus an [Agent Skill](skills/latex-to-word) so an AI agent can run the whole workflow.
+
+[![CI](https://github.com/zhouzhq2021/latex-to-word/actions/workflows/ci.yml/badge.svg)](https://github.com/zhouzhq2021/latex-to-word/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+[中文说明](README.zh-CN.md)
+
+## Why
+
+Most journals still ask for a Word file at submission, and `pandoc paper.tex -o paper.docx` is not enough: `\ce{}` and `\qty{}` vanish, `\ref` numbers are guessed, citations are lost, figures land at the wrong size, tables have no booktabs rules, there are no line numbers, and the result looks nothing like what the journal asked for. The usual answer — hours of retouching in Word — is where formatting errors creep in.
+
+`latex-to-word` keeps everything deterministic and auditable:
+
+- **Numbers come from the last LaTeX run.** `.aux` files supply the exact figure, table, equation and citation numbers (including `xr-hyper` cross-document references such as `SI-fig:1`); without an `.aux` they are counted from the source in document order.
+- **Nothing is lost silently.** Every conversion is written to a report: what was flattened, what stayed an equation, what could not be resolved, which images are missing.
+- **Layout is a profile, not code.** The same source exports for different journals with `--profile`, `--set key=value` or a journal Word template (`--reference-doc`).
+
+## Install
+
+Needs **Node ≥ 18** and **pandoc ≥ 3.0**. Optional: `pdftoppm` or `gs` for PDF/EPS figures.
+
+```bash
+# straight from GitHub
+npm install -g github:zhouzhq2021/latex-to-word
+latex-to-word doctor
+
+# or from a checkout
+git clone https://github.com/zhouzhq2021/latex-to-word && cd latex-to-word && npm install -g .
+```
+
+## Quick start
+
+```bash
+latex-to-word export main.tex -o manuscript.docx                 # LaTeX project (\input, .aux, .bbl found automatically)
+latex-to-word export paper.md --profile spj -o paper.docx        # Markdown + a journal profile
+latex-to-word inspect main.tex                                   # triage: figures, equations, labels, missing images
+latex-to-word audit manuscript.docx                              # structural checks on any .docx
+latex-to-word profiles spj                                       # print a bundled profile as YAML
+latex-to-word profile from-docx template.docx -o journal.yaml # distill a journal's Word template
+```
+
+A minimal YAML profile:
+
+```yaml
+inherits: default
+name: my-journal
+page: { size: letter, margins: { left: 1.25in, right: 1.25in, top: 1in, bottom: 1in } }
+fonts: { latin: Times New Roman, size: 11pt }
+paragraph: { line: 2.0, align: justify }
+headings:
+  1: { size: 17pt, align: center }
+  2: { size: 15pt }
+tables: { style: three-line }
+captions: { size: 10pt }
+callouts:
+  - pattern: '(?<!Supplementary )(\b(?:Figure|Fig\.) )(\d{1,2})'
+    style: bold
+    scope: everywhere
+```
+
+Every key of the schema is listed with its default in [`profiles/default.yaml`](profiles/default.yaml).
+
+## What it handles
+
+| Area | LaTeX | Markdown |
+|---|---|---|
+| Structure | `\input`/`\include`, comments, `\graphicspath`, custom macros, `\tableofcontents` → Word TOC field | front matter (title, authors, abstract), `toc: true` |
+| Title block | `\title`, `\author[marks]` (authblk), `\affil`, `\date`, abstract and keyword environments, `\thanks` | YAML `title`, `author`, `date`, `abstract`, `keywords` |
+| Math | simple inline math → text with real super/subscripts; the rest → native OMML equations; numbered equations get Word-native right-aligned numbers (`eqArr`) and bookmarks | same |
+| Chemistry / units | `\ce`, `\pu` (mhchem), `\qty`, `\SI`, `\num`, `\unit` and `\DeclareSIUnit` (siunitx) | raw `\ce{}`/`\qty{}` in prose |
+| Cross-references | `\ref`, `\eqref`, `\autoref`, `\cref`, `\pageref`; section numbering; `fields` mode emits live Word REF fields | — |
+| Citations | `.bbl` from natbib/bibtex **or** biblatex (`[n]` linked to the reference list); `.bib` + CSL through pandoc | `[@key]` with `--bib`/`--csl` |
+| Figures | path and extension resolution, PDF/EPS → PNG (cached), size capped to the text width, caption binding | same |
+| Tables | booktabs three-line style (or grid), header repeat, cells that cannot split, width fitting | pipe tables |
+| Typography | bold figure/table callouts, raised citations, non-breaking spaces, minus signs, degree sign, CJK font hints | same |
+| Layout | page size/margins, line numbers, page numbers footer, double spacing, heading styles, caption styles, reference list | same |
+
+Bundled profiles: `default` (Times 12 pt, double spaced, line numbers), `spj` (Science Partner Journal format), `single` (single spaced), `zh-thesis` (CJK skeleton).
+
+## How it works
+
+```
+input (.md | .tex project)
+  │ preflight: \input, comments, preamble, .aux/.bbl, figures
+  ├─ pass 1: pandoc -t json ──► AST transforms (meaning: math, refs, cites, floats)
+  ├─ pass 2: pandoc -f json -t docx --reference-doc (built at run time)
+  └─ OOXML post-processing (layout: styles, tables, equations, sections) ──► .docx + report
+```
+
+Semantics are decided on pandoc's JSON AST so that Markdown and LaTeX converge on the same shapes; layout is applied afterwards on the OOXML by style id, driven entirely by the profile. The package is rewritten with a pure-JS zip writer: parts that were not touched stay byte-identical. The only runtime dependencies are Node and pandoc.
+
+## Use it from an agent
+
+`skills/latex-to-word` follows the [agentskills.io](https://agentskills.io) specification. Install it where your agent looks for skills:
+
+```bash
+# any agent that follows the agentskills.io convention (ZCode, Claude Code, …)
+npx -y skills add zhouzhq2021/latex-to-word
+# or by hand
+mkdir -p ~/.agents/skills && ln -s "$(pwd)/skills/latex-to-word" ~/.agents/skills/latex-to-word
+```
+
+Then "convert this LaTeX project to Word for journal submission" (or 中文「把这篇 LaTeX 导出成 Word 投稿件」) triggers the skill's workflow: `doctor` → `inspect` → export with the right profile → read the report → verify → deliver.
+
+## Limitations
+
+- Not a pixel-perfect converter: TikZ, beamer slides, custom float or class-specific layouts are out of scope.
+- Exact numbers need a prior LaTeX run (`.aux`); otherwise they are counted from the source, which can differ from the PDF for `\include`-only builds.
+- Equation numbers use Word's `eqArr` (Word-native); LibreOffice renders them less faithfully.
+- `profile from-docx` reads fonts, sizes, spacing and page setup from a template, not every journal rule.
+
+## Development
+
+```bash
+git clone https://github.com/zhouzhq2021/latex-to-word && cd latex-to-word
+npm test          # unit + synthetic end-to-end tests (needs pandoc)
+npm run check     # syntax + skill conventions + unit tests
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)

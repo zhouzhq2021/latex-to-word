@@ -16,7 +16,7 @@
 // order); `report` collects what the user should know.
 
 import { mapBlocks, tally } from "./walk.mjs";
-import { Caption, Div, Figure, Plain, Str, captionParts, styled } from "./nodes.mjs";
+import { Caption, Div, Figure, Plain, Str, captionParts, plainText, styled } from "./nodes.mjs";
 import { flattenInlineMath } from "./math/flatten.mjs";
 import { foldUnicodeScripts } from "./unicode-scripts.mjs";
 import { expandRawTex } from "./raw-tex.mjs";
@@ -47,6 +47,20 @@ export function transformAst(ast, P, ctx, report) {
   // Title matter goes in front of everything, as its own styled block.
   const front = ctx.titleBlock ? titleBlockFromLatex(ctx.titleBlock, P) : titleBlockFromMeta(ast.meta, P);
   if (front.length) report.counts.titleBlock = front.length;
+  // Journal boilerplate right after the title block (profile: titleBlock.drop).
+  const drop = P.titleBlock.drop ?? [];
+  let dropped = 0;
+  for (let i = 0; i < ast.blocks.length && ast.blocks[i].t !== "Header" && i < 40; ) {
+    const block = ast.blocks[i];
+    const text = block.t === "Para" || block.t === "Plain" ? plainText(block.c).trim() : "";
+    const rule = text && drop.find((d) => d.re?.test(text));
+    if (rule) {
+      ast.blocks.splice(i, 1);
+      dropped++;
+      report.note("titleBlock", `dropped "${text.slice(0, 60)}" (titleBlock.drop: ${rule.pattern})`);
+    } else i++;
+  }
+  report.counts.titleBlockDropped = dropped;
   // \tableofcontents in LaTeX, `toc: true` in front matter: the OOXML stage
   // writes a Word TOC field that the reader updates on opening.
   if (ast.meta?.toc && (ast.meta.toc.t !== "MetaBool" || ast.meta.toc.c !== false)) ctx.toc = true;

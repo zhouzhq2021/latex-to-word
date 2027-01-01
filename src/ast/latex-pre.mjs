@@ -303,10 +303,10 @@ export function extractTitleBlock(text) {
       }
     }
     if (!hit) {
-      for (const name of ["abstract", ...KEYWORD_ENVS]) {
+      for (const name of ["abstract", ...KEYWORD_ENVS, "affiliations", "affiliation"]) {
         hit = environment(name, next);
         if (hit) {
-          kind = name === "abstract" ? "abstract" : "keywords";
+          kind = name === "abstract" ? "abstract" : KEYWORD_ENVS.includes(name) ? "keywords" : "affiliation-env";
           break;
         }
       }
@@ -321,6 +321,11 @@ export function extractTitleBlock(text) {
     else if (kind === "author") {
       // \author{A \and B} is several authors.
       for (const part of splitAnd(hit.body)) tb.authors.push({ marks: hit.marks, name: part.trim() });
+    } else if (kind === "affiliation-env") {
+      // One affiliation per \ or blank line; marks come as $^{1}$ inside the text.
+      for (const piece of hit.body.split(/\\\\|\n\s*\n/)) {
+        if (piece.trim()) tb.affiliations.push({ marks: null, body: piece.trim() });
+      }
     } else tb.affiliations.push({ marks: hit.marks, body: hit.body.trim() });
   }
   return { text, titleBlock: tb, toc };

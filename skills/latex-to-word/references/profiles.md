@@ -1,0 +1,66 @@
+# Profiles
+
+A profile is YAML describing one output style. Bundled: `default`, `spj`,
+`single`, `zh-thesis`. Every key with its default is listed in
+`profiles/default.yaml` at the repository root (`latex-to-word profiles default`
+prints it).
+
+## Choosing
+
+| Situation | Profile |
+|---|---|
+| Generic journal manuscript: Times 12 pt, double spaced, line numbers, page numbers | `default` |
+| Science Partner Journals (EMA, Biomaterials Research, …): Letter, 1.25 in margins, Times 11 pt, bold figure callouts | `spj` |
+| Single-spaced report | `single` |
+| Chinese thesis skeleton (CJK fonts, 2-char indent) | `zh-thesis` |
+| A journal with a Word template | `profile from-docx template.docx --out journal.yaml` or `--reference-doc template.docx` |
+
+`--reference-doc` distills fonts, sizes, spacing and page setup from the
+template and merges them over the chosen profile (the template wins where it
+says something).
+
+## Structure
+
+```yaml
+inherits: default          # deep-merge over a bundled profile
+page:       { size: a4, margins: { left: 2cm, right: 2cm, top: 2.5cm, bottom: 2.5cm } }
+lineNumbering: continuous  # continuous | perPage | none
+pageNumbers: { enabled: true, position: footer, align: center, size: 10pt }
+fonts:      { latin: Times New Roman, eastAsia: null, size: 12pt, math: Cambria Math, code: Consolas }
+paragraph:  { line: 2.0, before: 0pt, after: 0pt, align: left, firstLineIndent: 0pt }
+headings:
+  numbered: false          # prefix "1.2 " to headings
+  blankBefore: [1, 2]      # levels that get an empty paragraph in front
+  1: { size: 14pt, bold: true, align: left, before: 12pt, after: 6pt }
+title:      { size: 16pt, bold: true, align: center }
+titleBlock: { abstractTitle: Abstract, keywordsLabel: "Keywords:" }
+toc:        { depth: 3, title: null }
+captions:   { size: 10pt, align: left, figurePosition: below, tablePosition: above, patterns: { figure: "...", table: "..." } }
+figures:    { maxWidth: textWidth, align: center, keepWithCaption: true }
+tables:     { style: three-line, size: 10pt, widths: fit, repeatHeader: true, cantSplit: true }
+equations:  { numbers: eqarr, numberFormat: "({n})", align: center }   # eqarr | table | inline | none
+math:       { inline: flatten, blackboard: letter }                     # flatten | omml
+citations:  { superscript: false, max: 400 }
+callouts:   [ { pattern: "(\\bFigure )(\\d+)", style: bold, scope: body } ]
+references: { headingPattern: "^(References|REFERENCES)$", hangingIndent: 0pt }
+typography: { nbsp: keep, thinSpace: keep, shortMinusBeforeDigits: false, degreeFromCircle: true }
+crossrefs:  { mode: static, figure: "Fig.", table: "Table", equation: "({n})", section: "Section {n}" }
+```
+
+Lengths take units (`1.25in`, `2cm`, `10pt`); a bare number is twips. Line
+spacing is a multiple (`2.0`) or `exact 12pt`.
+
+## Overrides
+
+`--set key=value` (repeatable) overrides one dotted path; values are parsed as
+YAML scalars, so `--set tables.style=grid`, `--set page.margins.left=2cm`,
+`--set equations.numbers=none` all work. For anything with more than two or
+three overrides, write a profile file that `inherits` the bundled one.
+
+## Journal templates
+
+`profile from-docx journal-template.docx --out journal.yaml` reads Normal /
+Body Text / Heading 1–3 / Caption styles, page size and margins, line spacing
+and line numbering from the template and writes a profile. Review the YAML
+before using it: a template's placeholder text is ignored, but an unusual
+style set (no "Body Text") falls back to the defaults.
