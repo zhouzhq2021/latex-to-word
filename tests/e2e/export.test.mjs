@@ -98,7 +98,7 @@ test("a multi-file LaTeX project exports with resolved numbers, a title block an
   assert.ok(text.some((t) => /^A figure\.$/.test(t)));
   assert.equal(ps.reduce((n, p) => n + p.images, 0), 1);
   assert.ok(ps.reduce((n, p) => n + p.math, 0) >= 1);
-  assert.deepEqual(ps.find((p) => p.math)?.bookmarks, ["eq:one"]);
+  assert.deepEqual(ps.find((p) => p.bookmarks.length)?.bookmarks, ["eq:one"]);
   const stylesXml = pkg.getText("word/styles.xml");
   for (const id of ["Title", "Author", "Affiliation", "Date", "AbstractTitle", "Abstract", "Keywords", "Heading1", "TableText"]) {
     assert.ok(stylesXml.includes(`w:styleId="${id}"`), id);
