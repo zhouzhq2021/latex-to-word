@@ -1,0 +1,166 @@
+// The export pipeline: preflight → AST stage → pandoc docx → OOXML stage → audit.
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { loadProfile } from "./profile/loader.mjs";
+import { readAst, writeDocx } from "./ast/pandoc.mjs";
+import { createReport, transformAst } from "./ast/transform.mjs";
+import { prepareLatexInput } from "./ast/latex-pre.mjs";
+import { buildReferenceDocx } from "./docx/reference.mjs";
+import { distillProfile } from "./docx/distill.mjs";
+import { OpcPackage } from "./docx/package.mjs";
+import { postProcess } from "./docx/postprocess.mjs";
+import { auditPackage, summarize } from "./audit.mjs";
+import { mergeProfiles, normalizeProfile, validateProfile, compileProfile } from "./profile/schema.mjs";
+
+/** Work out what the input is and where relative paths resolve from. */
+export function resolveInput(input) {
+  const file = path.resolve(input);
+  if (!fs.existsSync(file)) throw new Error(`input not found: ${input}`);
+  const stat = fs.statSync(file);
+  let main = file;
+  if (stat.isDirectory()) {
+    const candidates = ["main.tex", "manuscript.tex", "paper.tex", "index.md", "README.md", "manuscript.md"]
+      .map((name) => path.join(file, name))
+      .filter((candidate) => fs.existsSync(candidate));
+    if (!candidates.length) throw new Error(`no main.tex, manuscript.tex, paper.tex or index.md in ${input}`);
+    main = candidates[0];
+  }
+  const ext = path.extname(main).toLowerCase();
+  const from = [".tex", ".ltx"].includes(ext) ? "latex" : /\.md$/i.test(ext) || [".markdown", ".mdown", ".mkd"].includes(ext) ? "markdown" : null;
+  if (!from) throw new Error(`unsupported input ${path.basename(main)}: expected .tex, .md or .markdown (pass --from to override)`);
+  return { file: main, dir: path.dirname(main), from, format: from };
+}
+
+export function defaultOptions() {
+  return {
+    input: [],
+    output: null,
+    profile: "default",
+    set: [],
+    resourcePath: [],
+    referenceDoc: null,
+    from: null,
+    report: "text",
+    reportFile: null,
+    keepTemp: false,
+    quiet: false,
+    bib: [],
+    csl: null,
+    citations: null,
+    inspect: false,
+    strict: false,
+  };
+}
+
+/**
+ * Run an export.
+ * @returns {Promise<{ report: object, output: string|null, findings: object[] }>}
+ */
+export async function exportDocx(options, log = () => {}) {
+  const opts = { ...defaultOptions(), ...options };
+  if (!opts.input.length) throw new Error("no input given");
+  const P = loadProfile(opts.profile, { set: opts.set });
+  const source = resolveInput(opts.input[0]);
+  if (opts.from) source.from = opts.from === "latex" || opts.from === "tex" ? "latex" : "markdown";
+
+  // With a journal template, the template wins wherever it says something.
+  let profile = P;
+  if (opts.referenceDoc) {
+    const distilled = distillProfile(fs.readFileSync(opts.referenceDoc));
+    const merged = normalizeProfile(mergeProfiles(P.raw, distilled));
+    const problems = validateProfile(merged).filter((problem) => problem.level === "error");
+    if (problems.length) throw new Error(`template ${opts.referenceDoc} produced an invalid profile: ${problems.map((p) => p.message).join("; ")}`);
+    profile = compileProfile(merged);
+    profile.problems = P.problems;
+    log(`template ${path.basename(opts.referenceDoc)}: ${Object.keys(distilled).join(", ")} taken from the template`);
+  }
+
+  const report = createReport();
+  const ctx = { units: {}, source, options: opts, labels: [], equations: [] };
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "latex-to-word-"));
+  try {
+    // 1. Preflight: LaTeX projects are flattened and their macros expanded
+    //    before pandoc reads them; Markdown goes straight in.
+    let file = source.file;
+    let cwd = source.dir;
+    let resourcePath = [...opts.resourcePath];
+    if (source.from === "latex") {
+      const prepared = prepareLatexInput(source.file, { resourcePath, profile });
+      file = prepared.file;
+      cwd = prepared.cwd;
+      resourcePath = [...prepared.resourcePath, ...resourcePath];
+      Object.assign(ctx, prepared.context);
+      for (const note of prepared.notes) report.note(note.code, note.message, note.detail);
+    }
+
+    if (opts.inspect) {
+      const { ast, warnings } = readAst(file, { from: source.from, cwd, resourcePath });
+      report.pandocWarnings = warnings;
+      Object.assign(report.counts, tallyOnly(ast));
+      return { report, output: null, findings: [] };
+    }
+
+    // 2. AST stage.
+    const pass1 = readAst(file, { from: source.from, cwd, resourcePath });
+    report.pandocWarnings = pass1.warnings;
+    transformAst(pass1.ast, profile, ctx, report);
+
+    // 3. Reference document for pandoc.
+    const referencePath = path.join(tmpDir, "reference.docx");
+    fs.writeFileSync(referencePath, buildReferenceDocx(profile, { template: opts.referenceDoc }));
+
+    // 4. pandoc writes the package.
+    const citeproc = opts.bib.length ? { enabled: true, bibliography: opts.bib, csl: opts.csl } : null;
+    const pass2 = writeDocx(pass1.ast, { cwd, referenceDoc: referencePath, resourcePath, citeproc });
+    report.pandocWarnings.push(...pass2.warnings);
+
+    // 5. OOXML stage.
+    const pkg = new OpcPackage(pass2.bytes);
+    const { notes, stats } = postProcess(pkg, profile, { equations: ctx.equations, updateFields: false });
+    report.notes = notes;
+    report.counts = { ...report.counts, ...stats };
+
+    // 6. Write and audit.
+    const output = path.resolve(opts.output ?? source.file.replace(/\.(md|markdown|tex|ltx)$/i, "") + ".docx");
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    const bytes = pkg.toBuffer();
+    fs.writeFileSync(output, bytes);
+    const findings = auditPackage(new OpcPackage(bytes), profile);
+    const summary = summarize(findings);
+    report.counts.bytes = bytes.length;
+    report.output = output;
+    log(`wrote ${output} (${(bytes.length / 1024 / 1024).toFixed(1)} MB)`);
+    if (opts.strict && (summary.errors || summary.warnings)) process.exitCode = 1;
+    else if (summary.errors) process.exitCode = 1;
+    return { report, output, findings, summary };
+  } finally {
+    if (!opts.keepTemp) fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function tallyOnly(ast) {
+  const counts = {};
+  const bump = (key) => (counts[key] = (counts[key] ?? 0) + 1);
+  const inlines = (list) => {
+    for (const node of list ?? []) {
+      bump(node.t);
+      if (node.t === "Note") blocks(node.c);
+      else if (Array.isArray(node.c) && node.c[0] && typeof node.c[0] === "object" && node.c[0].t) inlines(node.c[1]);
+      else if (Array.isArray(node.c) && typeof node.c[0] !== "string") inlines(node.c);
+    }
+  };
+  const blocks = (list) => {
+    for (const block of list ?? []) {
+      bump(block.t);
+      if (block.t === "Para" || block.t === "Plain") inlines(block.c);
+      else if (block.t === "Header") inlines(block.c[2]);
+      else if (block.t === "Div" || block.t === "BlockQuote") blocks(block.c[1] ?? block.c);
+      else if (block.t === "Figure") blocks(block.c[2]);
+      else if (block.t === "Table") for (const row of block.c[3]?.[1] ?? []) for (const cell of row[1] ?? []) blocks(cell[4] ?? []);
+    }
+  };
+  blocks(ast.blocks);
+  return counts;
+}

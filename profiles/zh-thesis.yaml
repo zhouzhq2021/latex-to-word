@@ -1,0 +1,48 @@
+# Chinese thesis / report skeleton. Fonts and spacing are common defaults,
+# not any particular school's template — adjust them, or distill your
+# school's Word template with `latex-to-word profile from-docx template.docx`.
+name: zh-thesis
+inherits: default
+description: "Chinese thesis/report skeleton (A4, SimSun body, numbered headings). Adjust to your institution's template."
+
+page:
+  size: a4
+  margins: { top: 1in, bottom: 1in, left: 1.25in, right: 1in }
+
+lineNumbering: none
+
+fonts:
+  eastAsia: SimSun
+  language: zh-CN
+
+paragraph:
+  line: 1.5
+  before: 0pt
+  after: 0pt
+  align: justify
+  firstLineIndent: 24pt
+
+headings:
+  numbered: true
+  1: { size: 16pt, bold: true, italic: false, align: center, before: 12pt, after: 12pt }
+  2: { size: 14pt, bold: true, italic: false, before: 12pt, after: 6pt }
+  3: { size: 12pt, bold: true, italic: false, before: 6pt, after: 6pt }
+  4: { size: 12pt, bold: true, italic: false, before: 6pt, after: 3pt }
+  5: { size: 12pt, bold: true, italic: false, before: 6pt, after: 3pt }
+  6: { size: 12pt, bold: true, italic: false, before: 6pt, after: 3pt }
+
+captions:
+  size: 10.5pt
+  align: center
+  line: 1.5
+  before: 6pt
+  after: 6pt
+
+tables:
+  size: 10.5pt
+
+crossrefs:
+  figure: 图
+  table: 表
+  equation: "式 ({n})"
+  section: "第 {n} 节"

@@ -1,0 +1,54 @@
+{
+  "name": "latex-to-word",
+  "version": "0.1.0",
+  "description": "Deterministic LaTeX / Markdown to submission-ready Word (.docx): a pandoc-based engine with journal profiles, native OMML equations, three-line tables, line numbers, and an Agent Skill wrapper.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "latex-to-word": "bin/cli.mjs",
+    "l2w": "bin/cli.mjs"
+  },
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "profiles",
+    "skills",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test tests/unit tests/e2e",
+    "test:unit": "node --test tests/unit",
+    "lint": "node --test tests/static",
+    "check": "node scripts/check-syntax.mjs"
+  },
+  "keywords": [
+    "latex",
+    "docx",
+    "word",
+    "pandoc",
+    "omml",
+    "markdown",
+    "academic",
+    "journal",
+    "manuscript",
+    "agent-skill",
+    "siunitx",
+    "mhchem"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zhouzhq2021/latex-to-word"
+  },
+  "homepage": "https://github.com/zhouzhq2021/latex-to-word#readme",
+  "bugs": "https://github.com/zhouzhq2021/latex-to-word/issues"
+}

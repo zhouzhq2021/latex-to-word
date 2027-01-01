@@ -1,0 +1,36 @@
+# Single-spaced document for preprints, reports and theses: Times New Roman
+# 11 pt, 1.15 line spacing, no line numbers, small italic captions.
+name: single
+inherits: default
+description: "Single-spaced preprint or report: Times New Roman 11 pt, 1.15 spacing, no line numbers, 9 pt italic captions."
+
+lineNumbering: none
+
+fonts:
+  size: 11pt
+
+paragraph:
+  line: 1.15
+  before: 0pt
+  after: 6pt
+  align: justify
+
+headings:
+  1: { size: 16pt, before: 18pt, after: 6pt }
+  2: { size: 14pt, before: 14pt, after: 4pt }
+  3: { size: 12pt, before: 12pt, after: 4pt }
+  4: { size: 11pt, before: 10pt, after: 4pt }
+
+captions:
+  size: 9pt
+  italic: true
+  line: 1.0
+  before: 3pt
+  after: 12pt
+
+pageNumbers:
+  size: 9pt
+
+lists:
+  before: 0pt
+  after: 3pt
