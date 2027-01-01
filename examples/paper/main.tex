@@ -1,0 +1,25 @@
+% A small, self-contained sample: siunitx, mhchem, booktabs, a figure,
+% a numbered equation, cross-references and authblk-style authors.
+\documentclass[12pt]{article}
+\usepackage{siunitx,mhchem,booktabs,graphicx,amsmath}
+\graphicspath{{figs/}}
+\DeclareSIUnit\rpm{rpm}
+\DeclareSIUnit\atom{atom}
+\title{A Study of \ce{NaCl} Solutions}
+\author[1,2,$\dag$]{Alice One}
+\author[2]{Bob Two}
+\affil[1]{Dept of Chemistry, Univ A}
+\affil[2]{Dept of Physics, Univ B}
+\begin{document}
+\maketitle
+\begin{abstract}
+Solutions kept at \qty{25}{\celsius} diffuse with $k = 10^{-3}$.
+\end{abstract}
+\section{Intro}\label{sec:intro}
+See Figure~\ref{fig:one}, Table~\ref{tab:one}, Eq.~\eqref{eq:one} and Section~\ref{sec:intro}.
+Gas \ce{CO2(g)} dissolves; the barrier is \qty{0.1}{\electronvolt\per\atom} and the rate \qty{2}{\rpm}.
+\begin{figure}[ht]\centering\includegraphics{one}\caption{A figure.}\label{fig:one}\end{figure}
+\begin{equation}\label{eq:one} E = mc^2 \end{equation}
+\begin{table}[ht]\centering\caption{A table.}\label{tab:one}
+\begin{tabular}{lcc}\toprule A & B & C\\ \midrule 1 & \qty{2}{\rpm} & 3\\ \bottomrule\end{tabular}\end{table}
+\end{document}

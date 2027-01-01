@@ -62,6 +62,16 @@ callouts:
 
 schema 的每个键及默认值都列在 [`profiles/default.yaml`](profiles/default.yaml) 里。
 
+## 30 秒试用
+
+```bash
+git clone https://github.com/zhouzhq2021/latex-to-word && cd latex-to-word
+node bin/cli.mjs export examples/paper/main.tex -o paper.docx --report md   # LaTeX：\ce、\qty、booktabs、\ref、编号公式
+node bin/cli.mjs export examples/paper/notes.md -o notes.docx               # 带 front matter 的 Markdown
+```
+
+打开 `paper.docx`：标题、带单位角标的作者、摘要、带标题的图、居中且右侧编号的公式、三线表——正文里的「Figure 1, Table 1, Eq. (1)」已全部解析。
+
 ## 支持范围
 
 | 领域 | LaTeX | Markdown |

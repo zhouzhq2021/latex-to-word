@@ -62,6 +62,18 @@ callouts:
 
 Every key of the schema is listed with its default in [`profiles/default.yaml`](profiles/default.yaml).
 
+## Try it in 30 seconds
+
+```bash
+git clone https://github.com/zhouzhq2021/latex-to-word && cd latex-to-word
+node bin/cli.mjs export examples/paper/main.tex -o paper.docx --report md   # LaTeX: \ce, \qty, booktabs, \ref, numbered equation
+node bin/cli.mjs export examples/paper/notes.md -o notes.docx               # Markdown with front matter
+```
+
+Open `paper.docx`: title, authors with affiliation marks, abstract, a figure
+with its caption, a centred equation with a right-aligned number and a
+three-line table — and the resolved "Figure 1, Table 1, Eq. (1)" in the text.
+
 ## What it handles
 
 | Area | LaTeX | Markdown |
