@@ -6,6 +6,8 @@ import path from "node:path";
 import { loadProfile } from "./profile/loader.mjs";
 import { readAst, writeDocx } from "./ast/pandoc.mjs";
 import { createReport, transformAst } from "./ast/transform.mjs";
+import { loadBibliography } from "./ast/citations.mjs";
+import { resolveImages } from "./ast/images.mjs";
 import { prepareLatexInput } from "./ast/latex-pre.mjs";
 import { buildReferenceDocx } from "./docx/reference.mjs";
 import { distillProfile } from "./docx/distill.mjs";
@@ -49,6 +51,7 @@ export function defaultOptions() {
     bib: [],
     csl: null,
     citations: null,
+    dpi: 300,
     inspect: false,
     strict: false,
   };
@@ -86,39 +89,55 @@ export async function exportDocx(options, log = () => {}) {
     let file = source.file;
     let cwd = source.dir;
     let resourcePath = [...opts.resourcePath];
+    let bblFromInput = [];
     if (source.from === "latex") {
-      const prepared = prepareLatexInput(source.file, { resourcePath, profile });
+      const prepared = prepareLatexInput(source.file, { resourcePath });
       file = prepared.file;
       cwd = prepared.cwd;
       resourcePath = [...prepared.resourcePath, ...resourcePath];
       Object.assign(ctx, prepared.context);
       for (const note of prepared.notes) report.note(note.code, note.message, note.detail);
+      bblFromInput = prepared.notes.filter((note) => note.code === "bbl-input").map((note) => note.detail);
     }
 
-    if (opts.inspect) {
-      const { ast, warnings } = readAst(file, { from: source.from, cwd, resourcePath });
-      report.pandocWarnings = warnings;
-      Object.assign(report.counts, tallyOnly(ast));
-      return { report, output: null, findings: [] };
+    // Bibliography: .bbl files are handled here, .bib files go to pandoc's citeproc.
+    const bbls = opts.bib.filter((b) => /\.bbl$/i.test(b));
+    const bibs = opts.bib.filter((b) => !/\.bbl$/i.test(b));
+    if (!bbls.length && !bibs.length && ctx.latex && opts.citations !== "none") {
+      const mainBbl = [...bblFromInput, source.file.replace(/\.tex$/i, ".bbl"), path.join(source.dir, "build", path.basename(source.file).replace(/\.tex$/i, ".bbl"))].find((candidate) => fs.existsSync(candidate));
+      if (mainBbl) bbls.push(mainBbl);
+      else report.note("bibliography", "no .bbl found; citations stay unresolved unless --bib is given (a .bib file with --csl for a numeric style, or the .bbl from a LaTeX run)");
     }
+    if (bbls.length) ctx.citations = loadBibliography(bbls, ctx, report);
 
     // 2. AST stage.
     const pass1 = readAst(file, { from: source.from, cwd, resourcePath });
     report.pandocWarnings = pass1.warnings;
     transformAst(pass1.ast, profile, ctx, report);
+    // Triage stops here: everything below only matters for the written file.
+    if (opts.inspect) {
+      const located = resolveImages(pass1.ast, { cwd, resourcePath, rasterize: false });
+      report.counts.imagesMissing = located.missing.length;
+      for (const missing of located.missing) report.note("image", `image not found: ${missing}`);
+      return { report, output: null, findings: [] };
+    }
+    const images = resolveImages(pass1.ast, { cwd, resourcePath, dpi: opts.dpi ?? 300, log });
+    report.counts.imagesResolved = images.resolved;
+    report.counts.imagesConverted = images.converted;
+    for (const missing of images.missing) report.note("image", `image not found: ${missing}`);
 
     // 3. Reference document for pandoc.
     const referencePath = path.join(tmpDir, "reference.docx");
     fs.writeFileSync(referencePath, buildReferenceDocx(profile, { template: opts.referenceDoc }));
 
     // 4. pandoc writes the package.
-    const citeproc = opts.bib.length ? { enabled: true, bibliography: opts.bib, csl: opts.csl } : null;
+    const citeproc = bibs.length ? { enabled: true, bibliography: bibs, csl: opts.csl } : null;
     const pass2 = writeDocx(pass1.ast, { cwd, referenceDoc: referencePath, resourcePath, citeproc });
     report.pandocWarnings.push(...pass2.warnings);
 
     // 5. OOXML stage.
     const pkg = new OpcPackage(pass2.bytes);
-    const { notes, stats } = postProcess(pkg, profile, { equations: ctx.equations, updateFields: false });
+    const { notes, stats } = postProcess(pkg, profile, { equations: ctx.equations, updateFields: Boolean(ctx.updateFields) });
     report.notes = notes;
     report.counts = { ...report.counts, ...stats };
 
@@ -140,27 +159,3 @@ export async function exportDocx(options, log = () => {}) {
   }
 }
 
-function tallyOnly(ast) {
-  const counts = {};
-  const bump = (key) => (counts[key] = (counts[key] ?? 0) + 1);
-  const inlines = (list) => {
-    for (const node of list ?? []) {
-      bump(node.t);
-      if (node.t === "Note") blocks(node.c);
-      else if (Array.isArray(node.c) && node.c[0] && typeof node.c[0] === "object" && node.c[0].t) inlines(node.c[1]);
-      else if (Array.isArray(node.c) && typeof node.c[0] !== "string") inlines(node.c);
-    }
-  };
-  const blocks = (list) => {
-    for (const block of list ?? []) {
-      bump(block.t);
-      if (block.t === "Para" || block.t === "Plain") inlines(block.c);
-      else if (block.t === "Header") inlines(block.c[2]);
-      else if (block.t === "Div" || block.t === "BlockQuote") blocks(block.c[1] ?? block.c);
-      else if (block.t === "Figure") blocks(block.c[2]);
-      else if (block.t === "Table") for (const row of block.c[3]?.[1] ?? []) for (const cell of row[1] ?? []) blocks(cell[4] ?? []);
-    }
-  };
-  blocks(ast.blocks);
-  return counts;
-}

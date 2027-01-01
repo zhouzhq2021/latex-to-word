@@ -63,12 +63,14 @@ export function formatReport(result, style = "text") {
   return lines.join("\n");
 }
 
+const INFO_CODES = new Set(["aux", "figurename", "bibliography", "externaldocument", "input"]);
+
 function groupIssues(issues) {
   const map = new Map();
   for (const issue of issues) {
     const key = `${issue.message}\u0000${issue.detail ?? ""}`;
     if (map.has(key)) map.get(key).count += 1;
-    else map.set(key, { ...issue, level: "warning", count: 1 });
+    else map.set(key, { ...issue, level: issue.level ?? (INFO_CODES.has(issue.code) ? "info" : "warning"), count: 1 });
   }
   return [...map.values()];
 }

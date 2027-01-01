@@ -145,9 +145,29 @@ export function buildStyles(root, P) {
   const title = P.title;
   replaceStyle(
     root,
-    withProps(styleHead("Title", "Title", { based: "Normal", next: "BodyText" }), [spacing(title.spacing), jc(title.align)], textRpr(P, { halfPoints: title.size, bold: title.bold })),
+    withProps(styleHead("Title", "Title", { based: "Normal", next: "Author" }), [w("keepNext"), spacing(title.spacing), jc(title.align)], textRpr(P, { halfPoints: title.size, bold: title.bold })),
   );
   defined.push("Title");
+
+  // Title block: authors, affiliations, date, abstract, keywords.
+  const tb = P.titleBlock;
+  const blockStyle = (id, name, s, { custom = false, next = "BodyText", keepNext = false } = {}) => {
+    replaceStyle(
+      root,
+      withProps(
+        styleHead(id, name, { based: "Normal", next, custom }),
+        [...(keepNext ? [w("keepNext")] : []), spacing(s.spacing), jc(s.align)],
+        textRpr(P, { halfPoints: s.size ?? fonts.size, bold: s.bold }),
+      ),
+    );
+    defined.push(id);
+  };
+  blockStyle("Author", "Author", tb.author, { next: "Author" });
+  blockStyle("Affiliation", "Affiliation", tb.affiliation, { custom: true, next: "Affiliation" });
+  blockStyle("Date", "Date", tb.date);
+  blockStyle("AbstractTitle", "Abstract Title", tb.abstractHeading, { keepNext: true, next: "Abstract" });
+  blockStyle("Abstract", "Abstract", tb.abstract);
+  blockStyle("Keywords", "Keywords", tb.keywords, { custom: true });
 
   const cap = P.captions;
   replaceStyle(

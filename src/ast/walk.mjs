@@ -10,7 +10,7 @@ const captionBlocks = (caption) => captionParts(caption)[1];
 // return a replacement (node, array, or null to drop) or undefined/ the
 // same node to keep it.
 
-/** @typedef {{ inHeader?: boolean, headerLevel?: number, inCaption?: boolean, inTable?: boolean, inNote?: boolean, inList?: boolean, block?: object }} Ctx */
+/** @typedef {{ inHeader?: boolean, headerLevel?: number, inCaption?: boolean, inTable?: boolean, inNote?: boolean, inList?: boolean, inTitleBlock?: boolean, block?: object }} Ctx */
 
 /**
  * @param {object[]} blocks
@@ -39,7 +39,7 @@ export function mapBlock(block, ctx, v) {
       block.c[2] = mapInlines(block.c[2], { ...inner, inHeader: true, headerLevel: block.c[0] }, v);
       break;
     case "Div":
-      block.c[1] = mapBlocks(block.c[1], inner, v);
+      block.c[1] = mapBlocks(block.c[1], block.c[0][1].includes("l2w-title-block") ? { ...inner, inTitleBlock: true } : inner, v);
       break;
     case "BlockQuote":
       block.c = mapBlocks(block.c, inner, v);

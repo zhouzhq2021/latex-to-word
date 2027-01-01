@@ -22,6 +22,9 @@ import { foldUnicodeScripts } from "./unicode-scripts.mjs";
 import { expandRawTex } from "./raw-tex.mjs";
 import { ceToTex, puTokens } from "./math/mhchem.mjs";
 import { expandSiunitx, tokensToTex } from "./math/siunitx.mjs";
+import { collectTargets, numberHeadings, resolveCrossrefs } from "./crossref.mjs";
+import { applyCitations } from "./citations.mjs";
+import { titleBlockFromLatex, titleBlockFromMeta } from "./titleblock.mjs";
 
 export function createReport() {
   return {
@@ -41,6 +44,13 @@ const FILENAME = /\.(png|jpe?g|gif|svg|pdf|eps|tiff?)$/i;
 
 /** Transform the AST in place. */
 export function transformAst(ast, P, ctx, report) {
+  // Title matter goes in front of everything, as its own styled block.
+  const front = ctx.titleBlock ? titleBlockFromLatex(ctx.titleBlock, P) : titleBlockFromMeta(ast.meta, P);
+  if (front.length) report.counts.titleBlock = front.length;
+  // \tableofcontents in LaTeX, `toc: true` in front matter: the OOXML stage
+  // writes a Word TOC field that the reader updates on opening.
+  if (ast.meta?.toc && (ast.meta.toc.t !== "MetaBool" || ast.meta.toc.c !== false)) ctx.toc = true;
+  ast.blocks = [...front, ...ast.blocks];
   Object.assign(report.counts, tally(ast.blocks));
   ctx.equations = [];
   ctx.equationNumbers = {};
@@ -51,6 +61,10 @@ export function transformAst(ast, P, ctx, report) {
   });
   recordEquations(ast, P, ctx);
   ast.blocks = rebuildBlocks(ast.blocks, P, ctx, report, {});
+  collectTargets(ast, P, ctx);
+  if (P.numberedHeadings) numberHeadings(ctx, report);
+  resolveCrossrefs(ast, P, ctx, report);
+  if (ctx.citations) applyCitations(ast, P, ctx, report);
   if (P.callouts.length) applyCallouts(ast, P, report);
   if (P.citations.superscript) applySuperscriptCitations(ast, P, report);
   applyTypography(ast, P, report);
@@ -233,7 +247,7 @@ function soleImage(block) {
 
 /** pandoc's Figure whose caption is empty or just the file name carries no caption. */
 function captionIsPlaceholder(figure) {
-  const text = plainOf(captionParts(figure.c[1])[1]).trim();
+  const text = plainOf(captionParts(figure.c[1])[1].flatMap((b) => b.c ?? [])).trim();
   if (!text) return true;
   const image = figure.c[2]?.flatMap((b) => b.c ?? []).find((n) => n.t === "Image");
   return !!image && FILENAME.test(text) && (text === plainOf(image.c[1]).trim() || FILENAME.test(image.c[2][0].split("/").pop()));
@@ -387,6 +401,7 @@ function replaceSpan(inlines, start, end, replacement) {
 function applyCallouts(ast, P, report) {
   let hits = 0;
   const scan = (inlines, where) => {
+    if (where.inTitleBlock) return;
     for (const rule of P.callouts) {
       if (rule.scope === "body" && (where.inCaption || where.inHeader || where.inReferences)) continue;
       for (let guard = 0; guard < 200; guard++) {

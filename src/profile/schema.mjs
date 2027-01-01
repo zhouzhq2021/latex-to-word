@@ -54,6 +54,19 @@ export const DEFAULT_PROFILE = {
     6: headingDefault(6),
   },
   title: { size: "16pt", bold: true, align: "center", before: "0pt", after: "12pt" },
+  // Everything between the title and the first heading. Sizes of null mean
+  // the body size; line spacings of null the body spacing.
+  titleBlock: {
+    abstractTitle: "Abstract",
+    keywordsLabel: "Keywords:",
+    author: { size: null, bold: false, align: "center", before: "0pt", after: "6pt", line: null },
+    affiliation: { size: "10pt", align: "center", before: "0pt", after: "12pt", line: 1.0 },
+    date: { size: null, align: "center", before: "0pt", after: "12pt" },
+    abstract: { size: null, align: "justify", before: "0pt", after: "12pt", line: null },
+    abstractHeading: { size: null, bold: true, align: "left", before: "12pt", after: "6pt" },
+    keywords: { size: null, align: "left", before: "6pt", after: "12pt" },
+  },
+  toc: { depth: 3, title: null },
   captions: {
     size: "10pt",
     italic: false,
@@ -142,6 +155,7 @@ const ENUMS = {
   "headings.align": ["left", "center", "right"],
   "title.align": ["left", "center"],
 };
+for (const part of ["author", "affiliation", "date", "abstract", "abstractHeading", "keywords"]) ENUMS[`titleBlock.${part}.align`] = ["left", "center", "justify"];
 
 export function isPlainObject(value) {
   return value != null && typeof value === "object" && !Array.isArray(value);
@@ -227,6 +241,18 @@ export function validateProfile(profile) {
   numeric("footnotes.size", (v) => toHalfPoints(v));
   numeric("references.hangingIndent", (v) => toTwips(v));
   numeric("references.line", (v) => toLineSpacing(v));
+  numeric("title.size", (v) => toHalfPoints(v));
+  numeric("title.before", (v) => toSpace(v));
+  numeric("title.after", (v) => toSpace(v));
+  checkEnum("title.align", profile.title?.align, problems);
+  for (const part of ["author", "affiliation", "date", "abstract", "abstractHeading", "keywords"]) {
+    const block = profile.titleBlock?.[part] ?? {};
+    for (const key of ["size", "before", "after", "line"]) numeric(`titleBlock.${part}.${key}`, (v) => (key === "size" ? toHalfPoints(v) : key === "line" ? toLineSpacing(v) : toSpace(v)));
+    checkEnum(`titleBlock.${part}.align`, block.align, problems);
+  }
+  numeric("toc.depth", (v) => {
+    if (!(Number.isInteger(v) && v >= 1 && v <= 9)) throw new Error(`${v} is not an integer from 1 to 9`);
+  });
   checkEnum("page.orientation", profile.page?.orientation, problems);
   checkEnum("paragraph.align", profile.paragraph?.align, problems);
   checkEnum("pageNumbers.position", profile.pageNumbers?.position, problems);
@@ -369,6 +395,8 @@ export function compileProfile(profile) {
       align: profile.title.align,
       spacing: spacing(null, profile.title.before, profile.title.after, body),
     },
+    titleBlock: compileTitleBlock(profile.titleBlock, body),
+    toc: { depth: profile.toc?.depth ?? 3, title: profile.toc?.title ?? null },
     captions: {
       size: toHalfPoints(profile.captions.size),
       italic: !!profile.captions.italic,
@@ -443,4 +471,21 @@ function compilePattern(pattern, global = false) {
   } catch {
     return null;
   }
+}
+
+const TITLE_BLOCK_PARTS = ["author", "affiliation", "date", "abstract", "abstractHeading", "keywords"];
+
+function compileTitleBlock(tb, body) {
+  // `abstractTitle` is the heading text; `abstractHeading` its paragraph style.
+  const out = { abstractTitle: tb?.abstractTitle ?? null, keywordsLabel: tb?.keywordsLabel ?? "Keywords:" };
+  for (const part of TITLE_BLOCK_PARTS) {
+    const s = tb?.[part] ?? {};
+    out[part] = {
+      size: s.size == null ? null : toHalfPoints(s.size),
+      bold: !!s.bold,
+      align: s.align ?? "left",
+      spacing: spacing(s.line, s.before, s.after, body),
+    };
+  }
+  return out;
 }

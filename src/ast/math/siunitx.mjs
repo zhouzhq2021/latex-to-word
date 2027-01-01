@@ -262,9 +262,9 @@ export function tokensToTex(tokens) {
   let out = "";
   for (const [kind, value] of tokens) {
     if (kind === "sp") out += "\\,";
-    else if (kind === "sup") out += `^{${value}}`;
+    else if (kind === "sup") out += `^{${value.replaceAll("%", "\\%")}}`;
     else if (kind === "sub") out += `_{${value}}`;
-    else out += value;
+    else out += value.replaceAll("%", "\\%");
   }
   return out;
 }
