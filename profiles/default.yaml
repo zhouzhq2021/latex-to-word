@@ -64,6 +64,23 @@ headings:
 
 title: { size: 16pt, bold: true, align: center, before: 0pt, after: 12pt }
 
+# Everything between the title and the first heading. size: null means the
+# body size; line: null the body spacing. abstractTitle is the heading text
+# over the abstract (null for none); keywordsLabel is bolded before the keywords.
+titleBlock:
+  abstractTitle: Abstract
+  keywordsLabel: "Keywords:"
+  author: { size: null, bold: false, align: center, before: 0pt, after: 6pt, line: null }
+  affiliation: { size: 10pt, align: center, before: 0pt, after: 12pt, line: 1.0 }
+  date: { size: null, align: center, before: 0pt, after: 12pt }
+  abstract: { size: null, align: justify, before: 0pt, after: 12pt, line: null }
+  abstractHeading: { size: null, bold: true, align: left, before: 12pt, after: 6pt }
+  keywords: { size: null, align: left, before: 6pt, after: 12pt }
+
+# \tableofcontents (LaTeX) or `toc: true` (front matter) writes a Word TOC
+# field over the headings; title: null keeps pandoc's localized default.
+toc: { depth: 3, title: null }
+
 captions:
   size: 10pt
   italic: false

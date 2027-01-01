@@ -26,10 +26,10 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "test": "node --test tests/unit tests/e2e",
-    "test:unit": "node --test tests/unit",
-    "lint": "node --test tests/static",
-    "check": "node scripts/check-syntax.mjs"
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "lint": "node scripts/check-syntax.mjs",
+    "check": "node scripts/check-syntax.mjs && npm run test:unit"
   },
   "keywords": [
     "latex",

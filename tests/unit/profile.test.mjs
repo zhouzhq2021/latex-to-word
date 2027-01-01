@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { parseYaml, stringifyYaml } from "../../src/profile/yaml.mjs";
+import { bundledProfilePath, loadProfile } from "../../src/profile/loader.mjs";
+import { DEFAULT_PROFILE, mergeProfiles, normalizeProfile, validateProfile, compileProfile } from "../../src/profile/schema.mjs";
+
+const isObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+
+test("YAML round-trips nested maps, lists, quoted strings and numbers", () => {
+  const value = { name: "x", list: ["a", "b"], nested: { depth: { n: 1.5, flag: true, text: null } }, quoted: 'Fig. (n): "q"' };
+  assert.deepEqual(parseYaml(stringifyYaml(value)), value);
+  const doc = parseYaml("a: 1\nb: [x, y]\nc:\n  d: 2pt\ne: \"Figure S1: text\"\nf: null\n");
+  assert.deepEqual(doc, { a: 1, b: ["x", "y"], c: { d: "2pt" }, e: "Figure S1: text", f: null });
+});
+
+test("every default is documented in default.yaml with the same value", () => {
+  const documented = parseYaml(fs.readFileSync(bundledProfilePath("default"), "utf8"));
+  const missing = [];
+  const walk = (ref, got, pathSoFar) => {
+    for (const [key, value] of Object.entries(ref)) {
+      if (["name", "inherits", "description"].includes(key)) continue;
+      const p = [...pathSoFar, key];
+      if (isObject(value)) walk(value, isObject(got?.[key]) ? got[key] : {}, p);
+      else if (JSON.stringify(got?.[key]) !== JSON.stringify(value)) missing.push(p.join("."));
+    }
+  };
+  walk(DEFAULT_PROFILE, documented, []);
+  assert.deepEqual(missing, []);
+});
+
+test("profiles merge over their parent and --set overrides win", () => {
+  const merged = normalizeProfile(mergeProfiles(DEFAULT_PROFILE, { page: { margins: { left: "2in" } }, tables: { style: "grid" } }));
+  assert.equal(merged.page.margins.left, "2in");
+  assert.equal(merged.page.margins.right, "1in");
+  const P = loadProfile("default", { set: ["tables.style=none", "page.size=a4"] });
+  assert.equal(P.tables.style, "none");
+  assert.equal(P.raw.page.size, "a4");
+  const spj = loadProfile("spj", { set: [] });
+  assert.equal(spj.fonts.latin, "Times New Roman");
+  assert.ok(spj.problems.length === 0);
+});
+
+test("compiled profile exposes title block and toc settings", () => {
+  const P = compileProfile(normalizeProfile(DEFAULT_PROFILE));
+  assert.equal(P.titleBlock.abstractTitle, "Abstract");
+  assert.equal(P.titleBlock.abstractHeading.bold, true);
+  assert.equal(P.titleBlock.affiliation.size, 20);
+  assert.equal(P.titleBlock.author.size, null);
+  assert.deepEqual(P.toc, { depth: 3, title: null });
+  assert.equal(P.titleBlock.author.align, "center");
+});
+
+test("validation rejects bad values and accepts the defaults", () => {
+  assert.deepEqual(validateProfile(normalizeProfile(DEFAULT_PROFILE)), []);
+  const bad = validateProfile(normalizeProfile(mergeProfiles(DEFAULT_PROFILE, { tables: { style: "nope" }, fonts: { size: "big" }, titleBlock: { author: { align: "middle" } }, toc: { depth: 0 } })));
+  const paths = bad.map((p) => p.path).sort();
+  assert.deepEqual(paths, ["fonts.size", "tables.style", "titleBlock.author.align", "toc.depth"]);
+  assert.ok(bad.every((p) => p.level === "error"));
+});

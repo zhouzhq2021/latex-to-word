@@ -51,7 +51,7 @@ export function stripComments(text) {
           if (envName === "comment") {
             // Drop the whole comment environment.
             const end = text.indexOf(`\\end{${envName}}`, i);
-            i = end < 0 ? text.length : end;
+            i = end < 0 ? text.length : end + `\\end{${envName}}`.length;
             out = out.slice(0, out.length - m[0].length);
             env = null;
           }
@@ -117,7 +117,7 @@ export function expandInputs(text, dir, seen = new Set(), notes = [], auxFiles =
 /** Scan the preamble for things the pipeline needs. */
 export function scanPreamble(preamble) {
   const info = { graphicspath: [], figdir: null, units: {}, bibliography: [], documentclass: null, packages: [], figurename: null, tablename: null, biblatex: false, externaldocuments: [] };
-  for (const m of preamble.matchAll(/\\graphicspath\s*((?:\{[^{}]*\}\s*)+)/g)) {
+  for (const m of preamble.matchAll(/\\graphicspath\s*\{((?:\{[^{}]*\}\s*)*)\}/g)) {
     for (const g of m[1].matchAll(/\{([^{}]*)\}/g)) info.graphicspath.push(g[1]);
   }
   const figdir = /\\(?:re)?newcommand\{\\figdir\}\{([^}]*)\}/.exec(preamble);

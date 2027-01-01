@@ -55,10 +55,15 @@ export function plainText(inlines) {
       case "RawInline": break;
       case "Note": out += plainText(node.c.flatMap((block) => block.c ?? [])); break;
       case "Quoted": out += `"${plainText(node.c[1])}"`; break;
+      case "Span": case "Link": case "Image": case "Cite": out += plainText(node.c[1] ?? []); break;
+      case "Emph": case "Strong": case "Strikeout": case "Superscript": case "Subscript": case "SmallCaps": case "Underline":
+        out += plainText(node.c ?? []);
+        break;
       default:
         if (Array.isArray(node.c)) {
-          if (typeof node.c[0] === "object" && node.c[0]?.t) out += plainText(node.c[1] ?? []);
-          else out += plainText(node.c);
+          // Inline containers hold inlines in c; attribute-first nodes in c[1].
+          if (node.c.every((item) => item && typeof item === "object" && typeof item.t === "string")) out += plainText(node.c);
+          else if (Array.isArray(node.c[1])) out += plainText(node.c[1]);
         }
     }
   }
