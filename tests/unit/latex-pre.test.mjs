@@ -12,7 +12,8 @@ test("labelEquations numbers unstarred equation environments only", () => {
   const out = labelEquations(String.raw`\begin{equation}x\end{equation}\begin{align*}y\end{align*}\begin{gather}z\label{eq:z}\end{gather}`);
   assert.match(out, /\\begin\{equation\}\\label\{eq:auto-1\}x/);
   assert.doesNotMatch(out, /align\*\\label/);
-  assert.match(out, /\\begin\{gather\}\\label\{eq:auto-2\}z\\label\{eq:z\}/);
+  assert.match(out, /\\begin\{gather\}z\\label\{eq:z\}/);
+  assert.equal((out.match(/eq:auto-/g) ?? []).length, 1);
 });
 
 test("scanPreamble finds graphics paths, units, bibliography, external documents", () => {
