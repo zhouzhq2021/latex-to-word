@@ -3,6 +3,7 @@
 **Deterministic LaTeX / Markdown → submission-ready Word (.docx).** A pandoc-based engine with journal profiles, native Word equations, three-line tables, resolved cross-references and citations, line numbers — plus an [Agent Skill](skills/latex-to-word) so an AI agent can run the whole workflow.
 
 [![CI](https://github.com/zhouzhq2021/latex-to-word/actions/workflows/ci.yml/badge.svg)](https://github.com/zhouzhq2021/latex-to-word/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/latex-to-word?color=blue)](https://www.npmjs.com/package/latex-to-word)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [中文说明](README.zh-CN.md)
@@ -22,12 +23,14 @@ Most journals still ask for a Word file at submission, and `pandoc paper.tex -o 
 Needs **Node ≥ 18** and **pandoc ≥ 3.0**. Optional: `pdftoppm` or `gs` for PDF/EPS figures.
 
 ```bash
-# straight from GitHub
-npm install -g github:zhouzhq2021/latex-to-word
+npm install -g latex-to-word      # from npm (the release workflow publishes with provenance)
 latex-to-word doctor
 
-# or from a checkout
-git clone https://github.com/zhouzhq2021/latex-to-word && cd latex-to-word && npm install -g .
+# without installing
+npx -y latex-to-word export main.tex
+
+# straight from GitHub (between releases)
+npm install -g github:zhouzhq2021/latex-to-word
 ```
 
 ## Quick start
