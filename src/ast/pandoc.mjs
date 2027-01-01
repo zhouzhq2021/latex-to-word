@@ -107,7 +107,8 @@ export function readAst(file, { from, cwd, resourcePath = [], extensions, luaFil
 
 /** Pass 2: write the JSON AST to docx. Returns the package bytes. */
 export function writeDocx(ast, { cwd, referenceDoc, resourcePath = [], citeproc = null, luaFilters = [], toc = false } = {}) {
-  const args = ["-f", "json", "-t", "docx"];
+  // "-o -" forces stdout: on Windows pandoc otherwise refuses binary output there.
+  const args = ["-f", "json", "-t", "docx", "-o", "-"];
   if (referenceDoc) args.push(`--reference-doc=${referenceDoc}`);
   for (const dir of resourcePath) args.push("--resource-path", dir);
   for (const filter of luaFilters) args.push("--lua-filter", filter);
