@@ -16,7 +16,7 @@
 // order); `report` collects what the user should know.
 
 import { mapBlocks, tally } from "./walk.mjs";
-import { Caption, Div, Figure, Plain, Str, captionParts, plainText, styled } from "./nodes.mjs";
+import { Caption, Div, Figure, Para, Plain, Space, Str, Strong, captionParts, plainText, styled } from "./nodes.mjs";
 import { flattenInlineMath } from "./math/flatten.mjs";
 import { foldUnicodeScripts } from "./unicode-scripts.mjs";
 import { expandRawTex } from "./raw-tex.mjs";
@@ -41,24 +41,111 @@ export function createReport() {
 
 const SCRIPT_CHARS = /[\u00b2\u00b3\u00b9\u2070-\u207f\u2080-\u209c\u1d2c-\u1d6a\u02b0-\u02b8\u02e1-\u02e3]/;
 const FILENAME = /\.(png|jpe?g|gif|svg|pdf|eps|tiff?)$/i;
+const SUMMARY_ENVS = new Map([
+  ["teaser", "Teaser:"],
+  ["highlights", "Highlights:"],
+  ["highlight", "Highlights:"],
+  ["keypoints", "Key Points:"],
+  ["key-points", "Key Points:"],
+  ["graphicalabstract", "Graphical Abstract:"],
+  ["tocentry", "TOC Entry:"],
+]);
+const SUMMARY_HEADING_RE = /^(teaser|highlights?|key\s*points?|one-sentence\s+summary|graphical\s+abstract|significance(?:\s+statement)?)$/i;
 
 /** Transform the AST in place. */
 export function transformAst(ast, P, ctx, report) {
   // Title matter goes in front of everything, as its own styled block.
   const front = ctx.titleBlock ? titleBlockFromLatex(ctx.titleBlock, P) : titleBlockFromMeta(ast.meta, P);
   if (front.length) report.counts.titleBlock = front.length;
-  // Journal boilerplate right after the title block (profile: titleBlock.drop).
+  // Journal boilerplate and summary environments right after the title block.
   const drop = P.titleBlock.drop ?? [];
   let dropped = 0;
-  for (let i = 0; i < ast.blocks.length && ast.blocks[i].t !== "Header" && i < 40; ) {
+  let scanned = 0;
+  for (let i = 0; i < ast.blocks.length && scanned < 40; ) {
     const block = ast.blocks[i];
-    const text = block.t === "Para" || block.t === "Plain" ? plainText(block.c).trim() : "";
-    const rule = text && drop.find((d) => d.re?.test(text));
-    if (rule) {
-      ast.blocks.splice(i, 1);
-      dropped++;
-      report.note("titleBlock", `dropped "${text.slice(0, 60)}" (titleBlock.drop: ${rule.pattern})`);
-    } else i++;
+    if (block.t === "Para" || block.t === "Plain") {
+      const text = plainText(block.c).trim();
+      const rule = text && drop.find((d) => d.re?.test(text));
+      if (rule) {
+        ast.blocks.splice(i, 1);
+        dropped++;
+        scanned++;
+        report.note("titleBlock", `dropped "${text.slice(0, 60)}" (titleBlock.drop: ${rule.pattern})`);
+        continue;
+      }
+      i++;
+      scanned++;
+      continue;
+    }
+    if (block.t === "Div") {
+      const classes = block.c[0]?.[1] ?? [];
+      const kvs = block.c[0]?.[2] ?? [];
+      const hasCustomStyle = kvs.some(([k]) => k === "custom-style");
+      const divText = block.c[1]
+        .filter((b) => b.t === "Para" || b.t === "Plain")
+        .map((b) => plainText(b.c).trim())
+        .filter(Boolean)
+        .join(" ");
+      const dropRule = drop.find(
+        (d) =>
+          d.re &&
+          (classes.some((cls) => d.re.test(cls) || d.re.test(`@env:${cls}`)) || (divText && d.re.test(divText))),
+      );
+      if (dropRule) {
+        ast.blocks.splice(i, 1);
+        dropped++;
+        scanned++;
+        report.note("titleBlock", `dropped environment "${classes.join(",") || divText.slice(0, 40)}" (titleBlock.drop: ${dropRule.pattern})`);
+        continue;
+      }
+      const summaryClass = !hasCustomStyle && classes.find((cls) => SUMMARY_ENVS.has(cls.toLowerCase()));
+      if (summaryClass) {
+        const label = SUMMARY_ENVS.get(summaryClass.toLowerCase());
+        const labelPrefix = label.replace(/:$/, "").toLowerCase();
+        const inner = block.c[1].map((b, idx) => {
+          if (b.t !== "Para" && b.t !== "Plain") return b;
+          const pText = plainText(b.c).trim();
+          if (idx === 0 && label && !pText.toLowerCase().startsWith(labelPrefix)) {
+            return Para([Strong([Str(label)]), Space(), ...b.c]);
+          }
+          return b.t === "Plain" ? Para(b.c) : b;
+        });
+        ast.blocks[i] = Div(["", ["l2w-title-block"], [["custom-style", "Abstract"]]], inner);
+        report.bump("summaryEnvs");
+      }
+      i++;
+      scanned++;
+      continue;
+    }
+    if (block.t === "Header") {
+      const headingText = plainText(block.c[2]).trim();
+      const isUnnumbered = block.c[1]?.[1]?.includes("unnumbered");
+      const rule = headingText && drop.find((d) => d.re?.test(headingText));
+      if (rule) {
+        ast.blocks.splice(i, 1);
+        dropped++;
+        scanned++;
+        while (i < ast.blocks.length && ast.blocks[i].t !== "Header") {
+          ast.blocks.splice(i, 1);
+          dropped++;
+          scanned++;
+        }
+        report.note("titleBlock", `dropped section "${headingText.slice(0, 60)}" (titleBlock.drop: ${rule.pattern})`);
+        continue;
+      }
+      if (isUnnumbered && SUMMARY_HEADING_RE.test(headingText)) {
+        i++;
+        scanned++;
+        while (i < ast.blocks.length && ast.blocks[i].t !== "Header" && scanned < 40) {
+          i++;
+          scanned++;
+        }
+        continue;
+      }
+      break;
+    }
+    i++;
+    scanned++;
   }
   report.counts.titleBlockDropped = dropped;
   // \tableofcontents in LaTeX, `toc: true` in front matter: the OOXML stage
@@ -76,7 +163,7 @@ export function transformAst(ast, P, ctx, report) {
   recordEquations(ast, P, ctx);
   ast.blocks = rebuildBlocks(ast.blocks, P, ctx, report, {});
   collectTargets(ast, P, ctx);
-  if (P.numberedHeadings) numberHeadings(ctx, report);
+  if (P.numberedHeadings) numberHeadings(ctx, report, P);
   resolveCrossrefs(ast, P, ctx, report);
   if (ctx.citations) applyCitations(ast, P, ctx, report);
   if (P.callouts.length) applyCallouts(ast, P, report);
@@ -100,7 +187,7 @@ export function expandMathMacros(tex, units) {
     }
     const si = expandSiunitx(tex, i, units);
     if (si) {
-      out += tokensToTex(si.tokens);
+      out += tokensToTex(si.tokens, { upright: true });
       i = si.end;
       continue;
     }
@@ -110,7 +197,7 @@ export function expandMathMacros(tex, units) {
       if (end > 0) {
         const body = tex.slice(i + m[0].length, end);
         try {
-          out += m[1] === "ce" ? ceToTex(body) : tokensToTex(puTokens(body));
+          out += m[1] === "ce" ? ceToTex(body, { upright: true }) : tokensToTex(puTokens(body), { upright: true });
         } catch {
           out += tex.slice(i, end + 1);
         }

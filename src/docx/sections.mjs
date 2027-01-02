@@ -57,6 +57,8 @@ export function applySections(pkg, doc, P) {
   removeChildren(sect, "headerReference");
   removeChildren(sect, "footerReference");
   removeChildren(sect, "pgNumType");
+  removeChildren(sect, "titlePg");
+  removeChildren(sect, "cols");
   const numbers = P.pageNumbers;
   if (numbers.enabled) {
     const part = numbers.position === "header" ? "header" : "footer";

@@ -257,14 +257,20 @@ export function tokensToInlines(tokens, { Space: SpaceNode, Str: StrNode, Supers
   });
 }
 
-/** Turn tokens into TeX for a math span. */
-export function tokensToTex(tokens) {
+/** Turn tokens into TeX for a math span. Set `{ upright: true }` so unit letters stay roman inside `$...$`. */
+export function tokensToTex(tokens, { upright = false } = {}) {
   let out = "";
   for (const [kind, value] of tokens) {
     if (kind === "sp") out += "\\,";
     else if (kind === "sup") out += `^{${value.replaceAll("%", "\\%")}}`;
     else if (kind === "sub") out += `_{${value}}`;
-    else out += value.replaceAll("%", "\\%");
+    else if (upright) {
+      const escaped = value
+        .replaceAll("%", "\\%")
+        .replaceAll("°", "^{\\circ}")
+        .replace(/(\\[a-zA-Z]+\*?)|([A-Za-zµΩÅ]+)/g, (m, cmd, word) => (cmd ? cmd : `\\mathrm{${word}}`));
+      out += escaped;
+    } else out += value.replaceAll("%", "\\%");
   }
   return out;
 }

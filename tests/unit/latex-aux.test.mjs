@@ -19,12 +19,14 @@ test("readAux keeps labels whose titles nest braces and skips cleveref copies", 
     String.raw`\newlabel{eq:y}{{1}{2}{}{equation.1}{}}`,
     String.raw`\newlabel{sub}{{2a}{3}{\textit {Retained}}{table.caption.1}{}}`,
     String.raw`\bibcite{key}{7}`,
+    String.raw`\bibcite{nat}{{4}{2020}{{Park}}{{}}}}`,
     String.raw`\abx@aux@number{3}{other}`,
-    String.raw`\abx@aux@cite{9}{later}`,
+    String.raw`\abx@aux@cite{0}{later}`,
   ].join("\n");
   const r = readAux(aux);
   assert.deepEqual(r.labels, { "fig:x": "S1", "eq:y": "1", sub: "2a" });
-  assert.deepEqual(r.cites, { key: 7, other: 3, later: "9" });
+  assert.deepEqual(r.cites, { key: 7, nat: 4, other: 3 });
+  assert.deepEqual(r.citeOrder, ["later"]);
 });
 
 test("readAuxFile follows \\@input like \\include does", () => {
@@ -35,8 +37,13 @@ test("readAuxFile follows \\@input like \\include does", () => {
   assert.deepEqual(readAuxFile(path.join(dir, "main.aux")).labels, { a: "1", b: "2" });
 });
 
-test("mergeAux prefixes external labels and ignores missing parts", () => {
-  const merged = mergeAux([["", { labels: { a: "1" }, cites: { k: 1 } }], ["SI-", { labels: { a: "S1" }, cites: { k: 9 } }], ["", null]]);
+test("mergeAux prefixes external labels, keeps citation keys unprefixed, and ignores missing parts", () => {
+  const merged = mergeAux([
+    ["", { labels: { a: "1" }, cites: { k: 1 }, citeOrder: ["k"] }],
+    ["SI-", { labels: { a: "S1" }, cites: { k: 9, m: 2 }, citeOrder: ["m", "k"] }],
+    ["", null],
+  ]);
   assert.deepEqual(merged.labels, { a: "1", "SI-a": "S1" });
-  assert.deepEqual(merged.cites, { k: 1, "SI-k": 9 });
+  assert.deepEqual(merged.cites, { k: 1, m: 2 });
+  assert.deepEqual(merged.citeOrder, ["k", "m"]);
 });

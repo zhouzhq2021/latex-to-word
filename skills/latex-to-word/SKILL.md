@@ -4,7 +4,7 @@ description: Convert LaTeX projects or Markdown into submission-ready Word (.doc
 license: MIT
 metadata:
   author: Zhongquan Zhou
-  version: "0.1.0"
+  version: "0.1.1"
   source: https://github.com/zhouzhq2021/latex-to-word
 ---
 
@@ -86,13 +86,15 @@ Exit code 1 when the audit found errors (`--strict`: warnings too).
 
 ## LaTeX projects in one paragraph
 
-The main file is flattened (`\input`/`\include`, comments, `\graphicspath`,
-custom macros, `\DeclareSIUnit`); `\title`, `\author[marks]`, `\affil`, the
-abstract and keywords become the title block; `\tableofcontents` becomes a Word
-TOC field; numbered equations keep their numbers and get bookmarks; `.aux`
-files (next to the file or in `build/`, plus `xr-hyper` `\externaldocument`
-targets) supply the numbers; a `.bbl` next to the file or in `build/` supplies
-the reference list (natbib or biblatex). More: `references/latex-projects.md`.
+The main file is flattened (`\input`/`\include`, comments, `\IfFileExists`,
+`\graphicspath`, custom macros, `\DeclareSIUnit`); `\title`, `\author[marks]`,
+`\affil` / `\begin{affiliations}`, `\keywords`, and the abstract become the
+title block; `\tableofcontents` becomes a Word TOC field; numbered equations
+keep their numbers and get bookmarks; `.aux` files (next to the file or in
+`build/`, plus `xr-hyper` `\externaldocument` targets) supply the numbers; a
+`.bbl` next to the file or in `build/` supplies the reference list (natbib or
+biblatex), and SI documents with only `.aux` citation numbers resolve inline
+`[n]` without duplicating the reference list. More: `references/latex-projects.md`.
 
 ## Hard rules
 

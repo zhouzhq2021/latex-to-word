@@ -8,6 +8,8 @@
 
 [English](README.md)
 
+![latex-to-word：LaTeX 源码导出为投稿级 Word（.docx）左右对比图](docs/preview.png)
+
 ## 为什么需要它
 
 大多数期刊投稿仍要求 Word 稿件，而 `pandoc paper.tex -o paper.docx` 远远不够：`\ce{}`、`\qty{}` 直接消失，`\ref` 编号靠猜，文献引用丢失，图片尺寸不对，表格没有 booktabs 线，没有行号，结果与期刊要求相去甚远。通常的解法——在 Word 里手工返工数小时——正是格式错误滋生的地方。
@@ -80,7 +82,7 @@ node bin/cli.mjs export examples/paper/notes.md -o notes.docx               # �
 | 领域 | LaTeX | Markdown |
 |---|---|---|
 | 结构 | `\input`/`\include`、注释、`\graphicspath`、自定义宏、`\tableofcontents` → Word 目录域 | front matter（标题、作者、摘要）、`toc: true` |
-| 标题区 | `\title`、`\author[角标]`（authblk）、`\affil`、`\date`、abstract / keywords 环境、`\thanks` | YAML `title`、`author`、`date`、`abstract`、`keywords` |
+| 标题区 | `\title`、`\author[角标]`（authblk）、`\affil` / `\begin{affiliations}`、`\date`、abstract、`\keywords` 与关键词环境、`\thanks` | YAML `title`、`author`、`date`、`abstract`、`keywords` |
 | 公式 | 简单行内公式 → 带真实上下标的文本；其余 → Word 原生 OMML；编号公式右侧编号（`eqArr`）并带书签 | 同左 |
 | 化学 / 单位 | `\ce`、`\pu`（mhchem），`\qty`、`\SI`、`\num`、`\unit` 和 `\DeclareSIUnit`（siunitx） | 文中的 `\ce{}`/`\qty{}` |
 | 交叉引用 | `\ref`、`\eqref`、`\autoref`、`\cref`、`\pageref`；章节编号；`fields` 模式生成可更新的 Word REF 域 | — |

@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stripComments, labelEquations, scanPreamble, extractTitleBlock } from "../../src/ast/latex-pre.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { stripComments, labelEquations, scanPreamble, extractTitleBlock, resolveConditionals } from "../../src/ast/latex-pre.mjs";
 
 test("stripComments removes % comments but keeps \\%, verbatim and the comment environment", () => {
   assert.equal(stripComments("a% c\nb\\%d\n"), "a\nb\\%d\n");
@@ -63,4 +66,41 @@ test("extractTitleBlock leaves ordinary commands alone", () => {
   assert.equal(text, String.raw`\titleformat{a} \authoring{x} \begin{document} \titlespacing{b} \end{document}`);
   assert.equal(titleBlock.title, null);
   assert.deepEqual(titleBlock.authors, []);
+});
+
+test("extractTitleBlock parses affiliations environment (with \\\\[len] and \\par) and \\keywords{}", () => {
+  const source = [
+    String.raw`\title{Title}`,
+    String.raw`\author{A\textsuperscript{1,\#}}`,
+    String.raw`\begin{document}\maketitle`,
+    String.raw`\begin{affiliations}`,
+    String.raw`$^{1}$Dept A, City.\\[0.5em]`,
+    String.raw`$^{\#}$Equal contribution.\\*`,
+    String.raw`\item $^{2}$Dept B, City.`,
+    "\n\n",
+    String.raw`E-mail: a@example.com`,
+    String.raw`\end{affiliations}`,
+    String.raw`\keywords{alpha; beta; gamma}`,
+    " body",
+    String.raw`\end{document}`,
+  ].join("\n");
+  const { text, titleBlock } = extractTitleBlock(source);
+  assert.deepEqual(titleBlock.affiliations, [
+    { marks: null, body: String.raw`$^{1}$Dept A, City.` },
+    { marks: null, body: String.raw`$^{\#}$Equal contribution.` },
+    { marks: null, body: String.raw`$^{2}$Dept B, City.` },
+    { marks: null, body: "E-mail: a@example.com" },
+  ]);
+  assert.equal(titleBlock.keywords, "alpha; beta; gamma");
+  assert.doesNotMatch(text, /0\.5em|affiliations|keywords/);
+});
+
+test("resolveConditionals picks the existing branch of \\IfFileExists", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "l2w-cond-"));
+  fs.writeFileSync(path.join(dir, "exists.aux"), "");
+  const out = resolveConditionals(
+    String.raw`\IfFileExists{exists.aux}{YES}{NO} \IfFileExists{missing.aux}{YES}{NO}`,
+    dir,
+  );
+  assert.equal(out, "YES NO");
 });

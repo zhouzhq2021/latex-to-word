@@ -18,6 +18,10 @@ test("simple inline math becomes text with real super/subscripts", () => {
   assert.equal(plainText(flattenInlineMath(String.raw`R_{\mathrm{wp}}`, {})), "Rwp");
   assert.equal(shape(flattenInlineMath(String.raw`\mathrm{eV\,atom^{-1}}`, {})), shape([{ t: "Str", c: "eV" }, { t: "Space" }, { t: "Str", c: "atom" }, { t: "Superscript", c: [{ t: "Str", c: "-1" }] }]));
   assert.equal(plainText(flattenInlineMath(String.raw`25^{\circ}C`, {})), "25°C");
+  assert.equal(shape(flattenInlineMath(String.raw`\dag`, {})), shape([{ t: "Str", c: "†" }]));
+  assert.equal(shape(flattenInlineMath(String.raw`\ddag`, {})), shape([{ t: "Str", c: "‡" }]));
+  assert.equal(shape(flattenInlineMath(String.raw`^{\#}`, {})), shape([{ t: "Superscript", c: [{ t: "Str", c: "#" }] }]));
+  assert.equal(shape(flattenInlineMath(String.raw`^{1,2,\dag}`, {})), shape([{ t: "Superscript", c: [{ t: "Str", c: "1,2,†" }] }]));
 });
 
 test("math that cannot be flattened losslessly stays an equation", () => {
@@ -56,4 +60,17 @@ test("Unicode super/subscript characters fold into real scripts", () => {
   assert.ok(folded.some((node) => node.t === "Superscript"), JSON.stringify(folded));
   assert.ok(folded.some((node) => node.t === "Subscript"), JSON.stringify(folded));
   assert.equal(plainText(folded), "cm-1 and H2O");
+});
+
+test("upright chemistry and siunitx flatten without italic Emph runs", () => {
+  const celsius = flattenInlineMath(tokensToTex(expandSiunitx(String.raw`\qty{25}{\celsius}`, 0).tokens, { upright: true }), {});
+  assert.equal(plainText(celsius), "25°C");
+  assert.ok(!celsius.some((n) => n.t === "Emph"), JSON.stringify(celsius));
+  const co2 = flattenInlineMath(ceToTex("CO2(g)", { upright: true }), {});
+  assert.equal(plainText(co2), "CO2(g)");
+  assert.ok(!co2.some((n) => n.t === "Emph"), JSON.stringify(co2));
+  assert.ok(co2.some((n) => n.t === "Subscript"), JSON.stringify(co2));
+  const approx = tokensToTex(expandSiunitx(String.raw`\qty{\approx 2.0}{\molar}`, 0).tokens, { upright: true });
+  assert.equal(approx, String.raw`\approx 2.0\,\mathrm{M}`);
+  assert.equal(plainText(flattenInlineMath(approx, {})), "≈ 2.0 M");
 });

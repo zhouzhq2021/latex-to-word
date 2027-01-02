@@ -200,7 +200,14 @@ export function normalizeProfile(profile) {
   for (let level = 1; level <= HEADING_LEVELS; level++) {
     headings[level] = { ...headingDefault(level), ...(isPlainObject(profile.headings?.[level]) ? profile.headings[level] : {}) };
   }
-  return { ...DEFAULT_PROFILE, ...profile, headings: { ...common, ...headings } };
+  let titleBlock = profile.titleBlock ? { ...profile.titleBlock } : DEFAULT_PROFILE.titleBlock;
+  if (titleBlock.dropPatterns != null) {
+    const alias = Array.isArray(titleBlock.dropPatterns) ? titleBlock.dropPatterns : [titleBlock.dropPatterns];
+    const base = Array.isArray(titleBlock.drop) ? titleBlock.drop : [];
+    titleBlock.drop = base.length ? [...base, ...alias] : alias;
+    delete titleBlock.dropPatterns;
+  }
+  return { ...DEFAULT_PROFILE, ...profile, headings: { ...common, ...headings }, titleBlock };
 }
 
 function checkEnum(path, value, problems) {
@@ -226,6 +233,13 @@ export function validateProfile(profile) {
   for (const side of ["top", "bottom", "left", "right"]) numeric(`page.margins.${side}`, (v) => toTwips(v));
   numeric("page.header", (v) => toTwips(v));
   numeric("page.footer", (v) => toTwips(v));
+  if (profile.page?.size != null) {
+    try {
+      resolvePage({ size: profile.page.size, orientation: profile.page?.orientation, margins: {} });
+    } catch (error) {
+      problems.push({ level: "error", path: "page.size", message: error.message });
+    }
+  }
   numeric("fonts.size", (v) => toHalfPoints(v));
   numeric("paragraph.line", (v) => toLineSpacing(v));
   numeric("paragraph.before", (v) => toSpace(v));

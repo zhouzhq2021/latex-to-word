@@ -27,6 +27,12 @@ headings:
   3: { size: 13pt, bold: true, italic: false, align: left, before: { line: 0.5, length: 6pt }, after: { line: 0.5, length: 6pt } }
   4: { size: 11pt, bold: true, italic: true, align: left, before: { line: 0.5, length: 6pt }, after: { line: 0.5, length: 6pt } }
 
+titleBlock:
+  drop:
+    - "^Short [Tt]itle\\s*:"
+    - "^Running [Tt]itle\\s*:"
+    - "^Running [Hh]ead\\s*:"
+
 captions:
   size: 10pt
   italic: false

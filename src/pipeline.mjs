@@ -6,7 +6,7 @@ import path from "node:path";
 import { loadProfile } from "./profile/loader.mjs";
 import { readAst, writeDocx } from "./ast/pandoc.mjs";
 import { createReport, transformAst } from "./ast/transform.mjs";
-import { loadBibliography } from "./ast/citations.mjs";
+import { citationsFromAux, loadBibliography } from "./ast/citations.mjs";
 import { resolveImages } from "./ast/images.mjs";
 import { prepareLatexInput } from "./ast/latex-pre.mjs";
 import { buildReferenceDocx } from "./docx/reference.mjs";
@@ -101,14 +101,35 @@ export async function exportDocx(options, log = () => {}) {
     }
 
     // Bibliography: .bbl files are handled here, .bib files go to pandoc's citeproc.
+    const nonEmptyFile = (candidate) => {
+      try {
+        return fs.existsSync(candidate) && fs.statSync(candidate).size > 0;
+      } catch {
+        return false;
+      }
+    };
     const bbls = opts.bib.filter((b) => /\.bbl$/i.test(b));
     const bibs = opts.bib.filter((b) => !/\.bbl$/i.test(b));
     if (!bbls.length && !bibs.length && ctx.latex && opts.citations !== "none") {
-      const mainBbl = [...bblFromInput, source.file.replace(/\.tex$/i, ".bbl"), path.join(source.dir, "build", path.basename(source.file).replace(/\.tex$/i, ".bbl"))].find((candidate) => fs.existsSync(candidate));
+      const ownCandidates = [...bblFromInput, source.file.replace(/\.tex$/i, ".bbl"), path.join(source.dir, "build", path.basename(source.file).replace(/\.tex$/i, ".bbl"))];
+      let mainBbl = ownCandidates.find(nonEmptyFile) ?? null;
+      if (!mainBbl && ctx.latex.bibliography?.length > 0) {
+        const externalCandidates = (ctx.latex.externaldocuments ?? []).flatMap(([, target]) => [
+          path.resolve(source.dir, `${target}.bbl`),
+          path.resolve(source.dir, "build", `${path.basename(target)}.bbl`),
+        ]);
+        mainBbl = externalCandidates.find(nonEmptyFile) ?? null;
+      }
       if (mainBbl) bbls.push(mainBbl);
-      else report.note("bibliography", "no .bbl found; citations stay unresolved unless --bib is given (a .bib file with --csl for a numeric style, or the .bbl from a LaTeX run)");
     }
     if (bbls.length) ctx.citations = loadBibliography(bbls, ctx, report);
+    else if (!bibs.length && ctx.latex && opts.citations !== "none") {
+      const fromAux = citationsFromAux(ctx.latex.aux, report);
+      if (fromAux) ctx.citations = fromAux;
+      else if (ctx.latex.bibliography?.length > 0) {
+        report.note("bibliography", "no .bbl found; citations stay unresolved unless --bib is given (a .bib file with --csl for a numeric style, or the .bbl from a LaTeX run)");
+      }
+    }
 
     // 2. AST stage.
     const pass1 = readAst(file, { from: source.from, cwd, resourcePath });

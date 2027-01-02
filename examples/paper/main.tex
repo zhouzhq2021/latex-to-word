@@ -1,25 +1,39 @@
-% A small, self-contained sample: siunitx, mhchem, booktabs, a figure,
-% a numbered equation, cross-references and authblk-style authors.
+% A compact, self-contained showcase manuscript: authblk authors & affiliations,
+% mhchem, siunitx, booktabs three-line table, figure, native OMML numbered
+% equation, resolved cross-references and natbib bibliography.
 \documentclass[12pt]{article}
 \usepackage{siunitx,mhchem,booktabs,graphicx,amsmath}
 \graphicspath{{figs/}}
 \DeclareSIUnit\rpm{rpm}
 \DeclareSIUnit\atom{atom}
-\title{A Study of \ce{NaCl} Solutions}
-\author[1,2,$\dag$]{Alice One}
-\author[2]{Bob Two}
-\affil[1]{Dept of Chemistry, Univ A}
-\affil[2]{Dept of Physics, Univ B}
+\title{Ion Transport and Activation Barriers in Aqueous \ce{NaCl} Electrolytes}
+\author[1,2,$\dag$]{Alice Chen}
+\author[2,*]{Bob Rivera}
+\affil[1]{Department of Chemistry, University A}
+\affil[2]{Department of Materials Physics, University B}
+\affil[$\dag$]{Equal contribution.}
+\affil[*]{Correspondence: b.rivera@univ-b.edu}
 \begin{document}
 \maketitle
 \begin{abstract}
-Solutions kept at \qty{25}{\celsius} diffuse with $k = 10^{-3}$.
+Aqueous \ce{NaCl} solutions kept at \qty{25}{\celsius} exhibit thermally activated \ce{Na+} transport with an apparent activation barrier of \qty{0.21}{\electronvolt\per\atom} and diffusivity scaling with $10^{-5}$ orders of magnitude.
 \end{abstract}
-\section{Intro}\label{sec:intro}
-See Figure~\ref{fig:one}, Table~\ref{tab:one}, Eq.~\eqref{eq:one} and Section~\ref{sec:intro}.
-Gas \ce{CO2(g)} dissolves; the barrier is \qty{0.1}{\electronvolt\per\atom} and the rate \qty{2}{\rpm}.
-\begin{figure}[ht]\centering\includegraphics{one}\caption{A figure.}\label{fig:one}\end{figure}
-\begin{equation}\label{eq:one} E = mc^2 \end{equation}
-\begin{table}[ht]\centering\caption{A table.}\label{tab:one}
-\begin{tabular}{lcc}\toprule A & B & C\\ \midrule 1 & \qty{2}{\rpm} & 3\\ \bottomrule\end{tabular}\end{table}
+\keywords{ion transport; \ce{NaCl}; activation barrier; diffusion}
+\section{Introduction}\label{sec:intro}
+See Figure~\ref{fig:one}, Table~\ref{tab:one}, Eq.~\eqref{eq:one}, and Section~\ref{sec:intro}. Classical transport models~\cite{fick1855,arrhenius1889,onsager1931} link conductivity to dissolved \ce{CO2(g)} and ionic mobility: at \qty{25}{\celsius}, the barrier is \qty{0.21}{\electronvolt\per\atom} under stirring at \qty{1200}{\rpm}.
+\begin{equation}\label{eq:one}
+D(T) = D_0 \exp\!\left(-\frac{E_{\mathrm{a}}}{k_{\mathrm{B}} T}\right) + \frac{1}{N}\sum_{i=1}^{N} z_i \mu_i \nabla c_i
+\end{equation}
+\begin{figure}[ht]\centering\includegraphics{one}\caption{Arrhenius diffusivity of aqueous and crystalline \ce{NaCl} transport across 280--350 K.}\label{fig:one}\end{figure}
+\begin{table}[ht]\centering\caption{Representative \ce{Na+} transport parameters extracted from Eq.~\eqref{eq:one}.}\label{tab:one}
+\begin{tabular}{lccc}\toprule
+System & $T$ (K) & $E_{\mathrm{a}}$ (\unit{\electronvolt\per\atom}) & Stirring (\unit{\rpm})\\
+\midrule
+Aqueous \ce{NaCl} (1 M) & 298 & 0.21 & 1200\\
+Dilute \ce{NaCl} (0.1 M) & 313 & 0.18 & 600\\
+Concentrated \ce{NaCl} (4 M) & 333 & 0.26 & 1200\\
+\bottomrule
+\end{tabular}\end{table}
+\bibliographystyle{plain}
+\bibliography{refs}
 \end{document}

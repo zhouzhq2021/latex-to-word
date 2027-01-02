@@ -8,6 +8,8 @@
 
 [中文说明](README.zh-CN.md)
 
+![latex-to-word: LaTeX source to submission-ready Word (.docx) side-by-side preview](docs/preview.png)
+
 ## Why
 
 Most journals still ask for a Word file at submission, and `pandoc paper.tex -o paper.docx` is not enough: `\ce{}` and `\qty{}` vanish, `\ref` numbers are guessed, citations are lost, figures land at the wrong size, tables have no booktabs rules, there are no line numbers, and the result looks nothing like what the journal asked for. The usual answer — hours of retouching in Word — is where formatting errors creep in.
@@ -82,7 +84,7 @@ three-line table — and the resolved "Figure 1, Table 1, Eq. (1)" in the text.
 | Area | LaTeX | Markdown |
 |---|---|---|
 | Structure | `\input`/`\include`, comments, `\graphicspath`, custom macros, `\tableofcontents` → Word TOC field | front matter (title, authors, abstract), `toc: true` |
-| Title block | `\title`, `\author[marks]` (authblk), `\affil`, `\date`, abstract and keyword environments, `\thanks` | YAML `title`, `author`, `date`, `abstract`, `keywords` |
+| Title block | `\title`, `\author[marks]` (authblk), `\affil` / `\begin{affiliations}`, `\date`, abstract, `\keywords` / keyword environments, `\thanks` | YAML `title`, `author`, `date`, `abstract`, `keywords` |
 | Math | simple inline math → text with real super/subscripts; the rest → native OMML equations; numbered equations get Word-native right-aligned numbers (`eqArr`) and bookmarks | same |
 | Chemistry / units | `\ce`, `\pu` (mhchem), `\qty`, `\SI`, `\num`, `\unit` and `\DeclareSIUnit` (siunitx) | raw `\ce{}`/`\qty{}` in prose |
 | Cross-references | `\ref`, `\eqref`, `\autoref`, `\cref`, `\pageref`; section numbering; `fields` mode emits live Word REF fields | — |

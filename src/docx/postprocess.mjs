@@ -6,7 +6,7 @@
 // parts this stage understands are rewritten; images and everything else
 // keep their bytes.
 
-import { readPart, writePart, findEntries, localName, firstChild, children, textContent, isElement } from "./xml.mjs";
+import { readPart, writePart, findEntries, localName, firstChild, children, textContent, isElement, attr } from "./xml.mjs";
 import { w } from "./build.mjs";
 import { applySections } from "./sections.mjs";
 import { applyParagraphs } from "./paragraphs.mjs";
@@ -16,7 +16,7 @@ import { applyEquations } from "./equations.mjs";
 import { applyFontHints, applyMetadata, applySettings, applyTypography } from "./text.mjs";
 
 const SUB_PLAIN = /^(?:\d+(?:\.\d+)?|\d+\/\d+)$/;
-const SUP_PLAIN = /^(?:\d+(?:\.\d+)?[+\u2212-]?|[+\u2212-]|\*)$/;
+const SUP_PLAIN = /^(?:\d+(?:\.\d+)?[+\u2212-]?|[+\u2212*#†‡§¶-]+|\d+(?:,\s*(?:\d+|[*#†‡§¶]))+)$/;
 
 /**
  * Post-process the package in place.
@@ -35,6 +35,8 @@ export function postProcess(pkg, P, ctx = {}) {
   stats.imagesCapped = capImages(doc, P.figures.maxWidth * 635);
   stats.imagesBound = bindImageParagraphs(doc, P);
   Object.assign(stats, applyEquations(doc, P, ctx));
+  const bookmarksDeduped = dedupeBookmarks(doc);
+  if (bookmarksDeduped) stats.bookmarksDeduped = bookmarksDeduped;
   Object.assign(stats, applyParagraphs(doc, P));
   if (P.math.inline === "flatten") stats.trivialMathAsText = simplifyEmptyBaseScripts(doc);
   stats.fontHints = applyFontHints(doc, P);
@@ -82,4 +84,56 @@ function trivialScript(omath) {
   if (kind === "sSub" && SUB_PLAIN.test(plain)) return w("r", {}, w("rPr", {}, w("vertAlign", { "w:val": "subscript" })), w("t", {}, plain));
   if (kind === "sSup" && SUP_PLAIN.test(plain)) return w("r", {}, w("rPr", {}, w("vertAlign", { "w:val": "superscript" })), w("t", {}, plain));
   return null;
+}
+
+/**
+ * Remove duplicate bookmarkStart/bookmarkEnd pairs sharing the same `w:name`
+ * (for example, pandoc emits a second bookmark twice when a LaTeX table
+ * carries two `\label` commands). Prefers keeping a non-empty bookmark.
+ */
+export function dedupeBookmarks(doc) {
+  const starts = findEntries(doc, "bookmarkStart");
+  const ends = findEntries(doc, "bookmarkEnd");
+  const endById = new Map();
+  for (const entry of ends) {
+    const id = attr(entry.el, "w:id");
+    if (id != null) endById.set(id, entry);
+  }
+  const byName = new Map();
+  for (const entry of starts) {
+    const name = attr(entry.el, "w:name");
+    if (!name) continue;
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name).push(entry);
+  }
+  let removed = 0;
+  for (const entries of byName.values()) {
+    if (entries.length < 2) continue;
+    const isEmptyPair = (entry) => {
+      if (!entry.parent) return false;
+      const id = attr(entry.el, "w:id");
+      const endEntry = id != null ? endById.get(id) : null;
+      if (!endEntry || endEntry.parent !== entry.parent) return false;
+      const si = entry.parent.children.indexOf(entry.el);
+      const ei = endEntry.parent.children.indexOf(endEntry.el);
+      return ei === si + 1;
+    };
+    let keepIndex = entries.findIndex((entry) => !isEmptyPair(entry));
+    if (keepIndex < 0) keepIndex = 0;
+    entries.forEach((entry, idx) => {
+      if (idx === keepIndex) return;
+      const id = attr(entry.el, "w:id");
+      if (entry.parent) {
+        const at = entry.parent.children.indexOf(entry.el);
+        if (at >= 0) entry.parent.children.splice(at, 1);
+      }
+      const endEntry = id != null ? endById.get(id) : null;
+      if (endEntry?.parent) {
+        const at = endEntry.parent.children.indexOf(endEntry.el);
+        if (at >= 0) endEntry.parent.children.splice(at, 1);
+      }
+      removed++;
+    });
+  }
+  return removed;
 }

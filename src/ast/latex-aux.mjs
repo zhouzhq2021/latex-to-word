@@ -38,6 +38,8 @@ export function readGroup(text, i) {
 export function readAux(text) {
   const labels = new Map();
   const cites = new Map();
+  const citeOrder = [];
+  const citeOrderSeen = new Set();
   let pos = 0;
   while ((pos = text.indexOf("\\newlabel", pos)) >= 0) {
     pos += "\\newlabel".length;
@@ -56,10 +58,36 @@ export function readAux(text) {
     const number = /^\{([^{}]*)\}/.exec(value[0]);
     if (number) labels.set(key, number[1]);
   }
-  for (const m of text.matchAll(/\\bibcite\{([^}]+)\}\{(\d+)\}/g)) cites.set(m[1], Number(m[2]));
+  pos = 0;
+  while ((pos = text.indexOf("\\bibcite", pos)) >= 0) {
+    const after = pos + "\\bibcite".length;
+    if (/[a-zA-Z]/.test(text[after] ?? "")) {
+      pos = after;
+      continue;
+    }
+    pos = after;
+    while (text[pos] === " ") pos += 1;
+    const keyGroup = readGroup(text, pos);
+    if (!keyGroup) continue;
+    pos = keyGroup[1];
+    while (text[pos] === " ") pos += 1;
+    const valGroup = readGroup(text, pos);
+    if (!valGroup) continue;
+    pos = valGroup[1];
+    const m = /^\{?(\d+)\}?/.exec(valGroup[0].trim());
+    if (m) cites.set(keyGroup[0], Number(m[1]));
+  }
   for (const m of text.matchAll(/\\abx@aux@number\{(\d+)\}\{([^}]+)\}/g)) cites.set(m[2], Number(m[1]));
-  for (const m of text.matchAll(/\\abx@aux@cite\{(\d+)\}\{([^}]+)\}/g)) if (!cites.has(m[2])) cites.set(m[2], m[1]);
-  return { labels: Object.fromEntries(labels), cites: Object.fromEntries(cites) };
+  // In biblatex/biber .aux, the first argument to \abx@aux@cite is the
+  // refsection id (typically 0), NOT the citation number. Track order only.
+  for (const m of text.matchAll(/\\abx@aux@cite\{(\d+)\}\{([^}]+)\}/g)) {
+    const key = m[2];
+    if (!citeOrderSeen.has(key)) {
+      citeOrderSeen.add(key);
+      citeOrder.push(key);
+    }
+  }
+  return { labels: Object.fromEntries(labels), cites: Object.fromEntries(cites), citeOrder };
 }
 
 /**
@@ -68,7 +96,7 @@ export function readAux(text) {
  */
 export function readAuxFile(file, seen = new Set()) {
   file = path.resolve(file);
-  if (seen.has(file)) return { labels: {}, cites: {} };
+  if (seen.has(file)) return { labels: {}, cites: {}, citeOrder: [] };
   seen.add(file);
   const text = fs.readFileSync(file, "latin1");
   const parts = [readAux(text)];
@@ -80,14 +108,38 @@ export function readAuxFile(file, seen = new Set()) {
   return mergeAux(parts.map((part) => ["", part]));
 }
 
-/** Merge several .aux readings, optionally prefixing keys (xr-hyper's \externaldocument[SI-]{…}). */
+/** Merge several .aux readings, optionally prefixing labels (xr-hyper's \externaldocument[SI-]{…}). */
 export function mergeAux(parts) {
   const labels = {};
   const cites = {};
+  const citeOrder = [];
+  const citeOrderSeen = new Set();
   for (const [prefix, aux] of parts) {
     if (!aux) continue;
-    for (const [key, value] of Object.entries(aux.labels)) labels[prefix + key] = value;
-    for (const [key, value] of Object.entries(aux.cites)) cites[prefix + key] = value;
+    for (const [key, value] of Object.entries(aux.labels ?? {})) {
+      if (prefix === "") {
+        if (!(key in labels)) labels[key] = value;
+      } else {
+        labels[prefix + key] = value;
+      }
+    }
+    // xr-hyper only prefixes \newlabel, never citation keys.
+    for (const [key, value] of Object.entries(aux.cites ?? {})) {
+      if (prefix === "" || !(key in cites)) cites[key] = value;
+    }
   }
-  return { labels, cites };
+  // Merge citeOrder with own document (prefix === "") first, then external.
+  for (const pass of [0, 1]) {
+    for (const [prefix, aux] of parts) {
+      if (!aux) continue;
+      if ((pass === 0) !== (prefix === "")) continue;
+      for (const key of aux.citeOrder ?? []) {
+        if (!citeOrderSeen.has(key)) {
+          citeOrderSeen.add(key);
+          citeOrder.push(key);
+        }
+      }
+    }
+  }
+  return { labels, cites, citeOrder };
 }
