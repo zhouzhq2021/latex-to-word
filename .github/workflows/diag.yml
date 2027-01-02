@@ -1,0 +1,13 @@
+name: diag
+on: workflow_dispatch
+jobs:
+  w:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: choco install pandoc --no-progress -y
+      - run: echo "L2W_PANDOC=C:\Program Files\Pandoc\pandoc.exe" >> "$GITHUB_ENV"
+        shell: bash
+      - run: node scripts/diag-windows.mjs
