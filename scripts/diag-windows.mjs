@@ -20,3 +20,10 @@ fs.writeFileSync(path.join(dir, "si.tex"), [
 const r = await exportDocx({ input: [path.join(dir, "si.tex")], output: path.join(dir, "si.docx") });
 console.log("SI scenario:", JSON.stringify(r.summary));
 for (const f of r.findings) if (f.level !== "ok") console.log("  ", f.level, f.code, "-", f.message);
+import { OpcPackage } from "../src/docx/package.mjs";
+const x = new OpcPackage(fs.readFileSync(path.join(dir, "si.docx"))).getText("word/document.xml");
+console.log("BOOKMARKS", [...x.matchAll(/w:bookmarkStart[^>]*w:name="([^"]+)"/g)].map((m) => m[1]).join(","));
+for (const m of x.matchAll(/w:anchor="([^"]+)"/g)) {
+  const s = x.slice(Math.max(0, m.index - 420), m.index + 160).replace(/\s+/g, " ");
+  console.log("LINKCTX", m[1], "::", s.replace(/<w:rPr>.*?<\/w:rPr>/g, "").slice(-380));
+}
