@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadProfile } from "./profile/loader.mjs";
+import { loadProfile, detectProfile } from "./profile/loader.mjs";
 import { readAst, writeDocx } from "./ast/pandoc.mjs";
 import { createReport, transformAst } from "./ast/transform.mjs";
 import { citationsFromAux, loadBibliography } from "./ast/citations.mjs";
@@ -15,6 +15,25 @@ import { OpcPackage } from "./docx/package.mjs";
 import { postProcess } from "./docx/postprocess.mjs";
 import { auditPackage, summarize } from "./audit.mjs";
 import { mergeProfiles, normalizeProfile, validateProfile, compileProfile } from "./profile/schema.mjs";
+
+/**
+ * What the source says about its journal: the LaTeX document class, or a
+ * `journal:` key in Markdown front matter. Read with a scan, not a parse.
+ */
+export function sourceHints(source) {
+  try {
+    const text = fs.readFileSync(source.file, "utf8").slice(0, 200000);
+    if (source.from === "latex") {
+      const cls = /\\documentclass(?:\[[^\]]*\])?\{([^}]+)\}/.exec(text);
+      return { documentclass: cls ? cls[1] : null };
+    }
+    const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+    const journal = fm && /^journal:\s*["']?([^"'\n#]+)["']?\s*$/im.exec(fm[1]);
+    return { journal: journal ? journal[1] : null };
+  } catch {
+    return {};
+  }
+}
 
 /** Work out what the input is and where relative paths resolve from. */
 export function resolveInput(input) {
@@ -39,7 +58,8 @@ export function defaultOptions() {
   return {
     input: [],
     output: null,
-    profile: "default",
+    // "auto" picks a bundled profile from the LaTeX class or front matter.
+    profile: "auto",
     set: [],
     resourcePath: [],
     referenceDoc: null,
@@ -64,9 +84,17 @@ export function defaultOptions() {
 export async function exportDocx(options, log = () => {}) {
   const opts = { ...defaultOptions(), ...options };
   if (!opts.input.length) throw new Error("no input given");
-  const P = loadProfile(opts.profile, { set: opts.set });
   const source = resolveInput(opts.input[0]);
   if (opts.from) source.from = opts.from === "latex" || opts.from === "tex" ? "latex" : "markdown";
+
+  // Profile: explicit name/file, else detected from the source.
+  let profileName = opts.profile;
+  if (profileName === "auto") {
+    const detected = detectProfile(sourceHints(source));
+    profileName = detected;
+    log(`profile: ${detected}${detected === "default" ? " (no journal detected; pass --profile)" : " (detected)"}`);
+  }
+  const P = loadProfile(profileName, { set: opts.set });
 
   // With a journal template, the template wins wherever it says something.
   let profile = P;

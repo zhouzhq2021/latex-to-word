@@ -37,35 +37,21 @@ npm install -g github:zhouzhq2021/latex-to-word
 
 ## 快速开始
 
+一条命令。期刊从 `\documentclass`（`elsarticle`、`sn-jnl`、`Definitions_mdpi` 等）或 front matter 的 `journal:` 自动识别，并套用对应 profile：
+
 ```bash
-latex-to-word export main.tex -o manuscript.docx                 # LaTeX 工程（自动查找 \input、.aux、.bbl）
-latex-to-word export paper.md --profile spj -o paper.docx        # Markdown + 期刊 profile
-latex-to-word inspect main.tex                                   # 分诊：图、公式、标签、缺失图片，不写文件
-latex-to-word audit manuscript.docx                              # 对任意 .docx 做结构检查
-latex-to-word profiles spj                                       # 打印内置 profile 的 YAML
-latex-to-word profile from-docx template.docx --out journal.yaml # 从期刊 Word 模板提炼 profile
+latex-to-word export main.tex            # → main.docx，期刊格式自动识别，报告打印到终端
 ```
 
-一个最小 YAML profile：
+其余都是可选的：
 
-```yaml
-inherits: default
-name: my-journal
-page: { size: letter, margins: { left: 1.25in, right: 1.25in, top: 1in, bottom: 1in } }
-fonts: { latin: Times New Roman, size: 11pt }
-paragraph: { line: 2.0, align: justify }
-headings:
-  1: { size: 17pt, align: center }
-  2: { size: 15pt }
-tables: { style: three-line }
-captions: { size: 10pt }
-callouts:
-  - pattern: '(?<!Supplementary )(\b(?:Figure|Fig\.) )(\d{1,2})'
-    style: bold
-    scope: everywhere
+```bash
+latex-to-word export main.tex --profile nature     # 手动指定：elsevier | nature | science | mdpi | spj | default | single | zh-thesis
+latex-to-word export main.tex --reference-doc tpl.docx   # 期刊自己的 Word 模板
+latex-to-word inspect main.tex                     # 先分诊：图、公式、标签、缺失图片（不写文件）
+latex-to-word audit manuscript.docx                 # 对任意 .docx 做结构检查
+latex-to-word profiles nature                       # 打印内置 profile 的 YAML（复制后修改）
 ```
-
-schema 的每个键及默认值都列在 [`profiles/default.yaml`](profiles/default.yaml) 里。
 
 ## 30 秒试用
 
@@ -98,11 +84,16 @@ node bin/cli.mjs export examples/paper/notes.md -o notes.docx               # �
 
 | Profile | 适用 | 设定了什么 |
 |---|---|---|
-| `default` | 通用投稿 | Times 12 pt、双倍行距、连续行号、页码 |
-| `spj` | Science Partner Journals（*Energy Material Advances*、*Biomaterials Research* 等） | Letter、1.25 in 边距、Times 11 pt、正文图表引用加粗、三线表 |
-| `mdpi` | MDPI 期刊（*Applied Sciences*、*Materials*、*Batteries* 等） | A4、2.5 cm 边距、Times 12 pt、双倍行距、8 pt Arial 表格、无行号、章节编号 |
-| `single` | 报告、自有行距要求的论文 | 以上全部，单倍行距 |
-| `zh-thesis` | 中文论文 | CJK 字体、首行缩进两字、`参考文献` 标题 |
+| `elsevier` | Elsevier 期刊——从 `elsarticle`、`cas_*` 识别 | A4、Times 12 pt、双倍行距、连续行号 |
+| `nature` | Springer Nature（*Nature* 系列、*Scientific Reports*）——`sn-jnl`、`sn-*` | A4、11 pt、双倍行距、连续行号 |
+| `science` | *Science* / *Science Advances*——`science` | US Letter、12 pt、**单倍行距**（AAAS 要求单倍）、页码 |
+| `mdpi` | MDPI 期刊——`Definitions_mdpi` | A4、2.5 cm 边距、Times 12 pt、双倍行距、8 pt Arial 表格、章节编号 |
+| `spj` | Science Partner Journals（*Energy Material Advances* 等） | Letter、1.25 in 边距、Times 11 pt、图表引用加粗、三线表 |
+| `default` | 其他（`article`、`revtex`、IEEE…） | Times 12 pt、双倍行距、连续行号 |
+| `single` | 报告、自有行距要求的论文 | 单倍行距 |
+| `zh-thesis` | 中文论文 | CJK 字体、首行缩进两字 |
+
+每个 profile 的头部都注明了依据（`latex-to-word profiles science`）。出版社会改规则、各刊也有差异——profile 能覆盖 95%，其余请核对期刊的 *Guide for Authors*，用 `--set key=value` 覆盖。
 
 其他期刊：把它的 Word 模板交给工具。
 

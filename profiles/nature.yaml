@@ -1,0 +1,51 @@
+# Springer Nature research journals (Nature, Nature Communications, Nature
+# Physics, Scientific Reports, …) — the Springer Nature manuscript template.
+#
+# Initial submissions to most Nature-family journals are "free format"
+# (formatting is checked at revision), so this profile follows the Springer
+# Nature Word template that revisions must use: A4 or US Letter, one column,
+# a readable serif at 11 pt, double line spacing, continuous line numbers,
+# page numbers, and short descriptive headings. Abstract ~150 words
+# (journal-specific), references numbered in order of citation.
+#
+# Source: Springer Nature "Manuscript formatting" / Nature formatting guide.
+# Check the journal's own guide for abstract and main-text limits.
+#
+# Word template: nature.com → "For authors" → "Format guide" → Word template
+# (.docx). `latex-to-word profile from-docx template.docx` reads its styles
+# ("Title", "Author names", "Affiliations", "Abstract", "Body Text",
+# "Heading 1"…"Heading 3", "Figure legend", "Table caption", "References").
+
+name: nature
+inherits: default
+description: "Springer Nature research journal (Nature family, Scientific Reports): A4, 11 pt serif, double spaced, continuous line numbers, numbered references."
+
+page:
+  size: a4
+  margins: { top: 1in, bottom: 1in, left: 1in, right: 1in }
+
+lineNumbering: continuous
+pageNumbers: { enabled: true, position: footer, align: center, size: 10pt }
+
+fonts: { latin: Times New Roman, size: 11pt }
+paragraph: { line: 2.0, before: 0pt, after: 0pt, align: left, firstLineIndent: 0pt }
+
+title: { size: 16pt, bold: true, align: left, before: 0pt, after: 12pt }
+titleBlock:
+  abstractTitle: Abstract
+  keywordsLabel: null
+  author: { size: 11pt, align: left, before: 0pt, after: 6pt }
+  affiliation: { size: 10pt, align: left, before: 0pt, after: 12pt }
+  abstract: { size: 11pt, align: left, before: 12pt, after: 12pt, line: 1.5 }
+  abstractHeading: { size: 11pt, bold: true, align: left, before: 12pt, after: 6pt }
+  keywords: { size: 11pt, align: left, before: 0pt, after: 12pt }
+
+headings:
+  numbered: false
+  1: { size: 12pt, bold: true, align: left, before: 12pt, after: 6pt }
+  2: { size: 11pt, bold: true, align: left, before: 10pt, after: 4pt }
+  3: { size: 11pt, bold: false, italic: true, align: left, before: 8pt, after: 4pt }
+
+captions: { size: 9pt, align: left, before: 6pt, after: 12pt }
+tables: { style: three-line, size: 9pt }
+references: { headingPattern: "^(References|REFERENCES)$", line: 2.0, hangingIndent: 0pt }

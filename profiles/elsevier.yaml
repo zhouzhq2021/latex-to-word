@@ -1,0 +1,50 @@
+# Elsevier journals (initial submission; the "elsarticle" look).
+#
+# Elsevier sets no publisher-wide format — each journal's Guide for Authors
+# decides — but the majority ask, for a first submission: A4 or US Letter,
+# one column, a 12 pt serif font, double line spacing, continuous line
+# numbers, and pages numbered. "Your Paper Your Way" journals relax the
+# references at this stage (any consistent style).
+#
+# Source: Elsevier "Manuscript preparation" and journal Guides for Authors.
+# Check the target journal's Guide for Authors before submitting; override
+# with --set (e.g. --set page.size=letter) when it differs.
+#
+# Word template: Elsevier ships per-journal .docx templates on the journal's
+# "Guide for Authors" page (`latex-to-word profile from-docx template.docx`
+# reads their styles: "Front/Title", "Author", "Address", "Abstract",
+# "Keyword", "Heading 1"…"Heading 3", "Body Text", "Caption", "Bibliography").
+
+name: elsevier
+inherits: default
+description: "Elsevier journal, initial submission: A4, 12 pt serif, double spaced, continuous line numbers, numbered references."
+
+page:
+  size: a4
+  margins: { top: 1in, bottom: 1in, left: 1in, right: 1in }
+
+lineNumbering: continuous
+pageNumbers: { enabled: true, position: footer, align: center, size: 10pt }
+
+fonts: { latin: Times New Roman, size: 12pt }
+paragraph: { line: 2.0, before: 0pt, after: 0pt, align: left, firstLineIndent: 0pt }
+
+title: { size: 14pt, bold: true, align: left, before: 0pt, after: 12pt }
+titleBlock:
+  abstractTitle: Abstract
+  keywordsLabel: "Keywords:"
+  author: { size: 12pt, align: left, before: 0pt, after: 6pt }
+  affiliation: { size: 10pt, align: left, before: 0pt, after: 12pt }
+  abstract: { size: 12pt, align: justify, before: 12pt, after: 12pt, line: 1.5 }
+  abstractHeading: { size: 12pt, bold: true, align: left, before: 12pt, after: 6pt }
+  keywords: { size: 12pt, align: left, before: 0pt, after: 12pt }
+
+headings:
+  numbered: false
+  1: { size: 12pt, bold: true, align: left, before: 12pt, after: 6pt }
+  2: { size: 12pt, bold: true, italic: false, align: left, before: 10pt, after: 4pt }
+  3: { size: 12pt, bold: false, italic: true, align: left, before: 8pt, after: 4pt }
+
+captions: { size: 10pt, align: left, before: 6pt, after: 12pt }
+tables: { style: three-line, size: 10pt }
+references: { headingPattern: "^(References|REFERENCES|Bibliography)$", line: 2.0, hangingIndent: 0pt }

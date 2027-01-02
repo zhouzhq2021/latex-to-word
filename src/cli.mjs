@@ -26,7 +26,7 @@ const BUNDLED = listBundledProfiles().join(", ");
 const HELP = `latex-to-word ${VERSION} — LaTeX / Markdown → submission-ready Word (.docx)
 
 Usage:
-  latex-to-word export <input.md | main.tex> [-o out.docx] [options]
+  latex-to-word export <input.md | main.tex> [-o out.docx] [options]   # journal detected automatically
   latex-to-word inspect <input>            describe the input; writes nothing
   latex-to-word audit <file.docx> [--json] structural checks on a document
   latex-to-word profiles [name]            list bundled profiles, or print one as YAML
@@ -36,7 +36,9 @@ Usage:
 
 Options for export / inspect:
   -o, --output <file>        output path (default: input name with .docx)
-  -p, --profile <name|file>  bundled profile (${BUNDLED}) or a .yaml/.json file
+  -p, --profile <name|file>  bundled profile (${BUNDLED}) or a .yaml/.json file;
+                             default: auto — detected from the LaTeX class (elsarticle, sn-jnl, …)
+                             or front matter "journal:", else "default"
   -s, --set <key=value>      override a profile value; repeatable (tables.style=grid)
       --reference-doc <file> use a journal's Word template; the template wins where it says something
       --resource-path <a:b>  where images are looked up (default: the input's directory)
@@ -66,7 +68,7 @@ export function parseArgs(argv) {
   while (list.length) {
     const arg = list.shift();
     if (arg === "-o" || arg === "--output") args.output = takeValue(arg, list.shift());
-    else if (arg === "-p" || arg === "--profile") args.profile = takeValue(arg, list.shift());
+    else if (arg === "-p" || arg === "--profile" || arg === "-j" || arg === "--journal") args.profile = takeValue(arg, list.shift());
     else if (arg === "-s" || arg === "--set") args.set.push(takeValue(arg, list.shift()));
     else if (arg === "--reference-doc") args.referenceDoc = takeValue(arg, list.shift());
     else if (arg === "--resource-path") args.resourcePath.push(...takeValue(arg, list.shift()).split(path.delimiter));
