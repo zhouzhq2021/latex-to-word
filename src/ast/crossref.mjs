@@ -163,6 +163,14 @@ export function resolveCrossrefs(ast, P, ctx, report) {
         } else {
           node.c[1] = [refField];
         }
+      } else if (target.type === "equation") {
+        // The label lives inside math, which never reaches pandoc's docx
+        // writer, so the writer has no element to hang a bookmark on: its
+        // link would dangle (pandoc ≥ 3.15 hashes bookmark names, so the
+        // anchor cannot even be predicted). The bookmark is written by the
+        // OOXML stage under the label's own name; link to it directly.
+        resolved++;
+        return [RawInline("openxml", `<w:hyperlink w:anchor="${xmlName(label)}">`), Str(text), RawInline("openxml", "</w:hyperlink>")];
       } else {
         node.c[1] = [Str(text)];
         // Point the link at the label's bookmark. pandoc's own url is kept
@@ -184,6 +192,9 @@ export function resolveCrossrefs(ast, P, ctx, report) {
 }
 
 const inferType = (label) => (/^(fig|fig\.|figure)[:.-]/i.test(label) ? "figure" : /^(tab|tbl|table)[:.-]/i.test(label) ? "table" : /^(eq|equation)[:.-]/i.test(label) ? "equation" : /^(sec|chapter|ch|subsec|appendix)[:.-]/i.test(label) ? "section" : "other");
+
+/** Escape a bookmark name for an XML attribute. */
+const xmlName = (label) => label.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 const cleanName = (name) => name.replace(/\\texorpdfstring\{([^}]*)\}\{[^}]*\}/, "$1").replace(/[{}]/g, "").trim();
 
