@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-02
+
 ### Added
 
 - Bundled `mdpi` profile (A4, 2.5 cm margins, double spaced, 8 pt Arial tables,
