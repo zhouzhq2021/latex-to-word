@@ -41,6 +41,12 @@ must be driven by a profile key.
 - **Keep `SKILL.md` under 500 lines** and put details in `references/`.
 - Update `CHANGELOG.md` under *Unreleased*.
 
+## Releasing
+
+Maintainers cut a release with one commit and one tag; the Release workflow
+tests, publishes with provenance, waits for npm to serve the tarball and
+smoke-installs the result. The steps are in [RELEASING.md](RELEASING.md).
+
 ## Pull requests
 
 Fork, create a branch, commit with a short imperative message, and open the
