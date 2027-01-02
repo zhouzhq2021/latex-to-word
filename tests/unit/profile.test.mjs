@@ -53,8 +53,16 @@ test("compiled profile exposes title block and toc settings", () => {
 
 test("validation rejects bad values and accepts the defaults", () => {
   assert.deepEqual(validateProfile(normalizeProfile(DEFAULT_PROFILE)), []);
-  const bad = validateProfile(normalizeProfile(mergeProfiles(DEFAULT_PROFILE, { tables: { style: "nope" }, fonts: { size: "big" }, titleBlock: { author: { align: "middle" } }, toc: { depth: 0 } })));
+  const bad = validateProfile(normalizeProfile(mergeProfiles(DEFAULT_PROFILE, { tables: { style: "nope" }, fonts: { size: "big" }, page: { size: "poster" }, titleBlock: { author: { align: "middle" } }, toc: { depth: 0 } })));
   const paths = bad.map((p) => p.path).sort();
-  assert.deepEqual(paths, ["fonts.size", "tables.style", "titleBlock.author.align", "toc.depth"]);
+  assert.deepEqual(paths, ["fonts.size", "page.size", "tables.style", "titleBlock.author.align", "toc.depth"]);
   assert.ok(bad.every((p) => p.level === "error"));
+});
+
+test("titleBlock.dropPatterns aliases titleBlock.drop and spj drops running-title boilerplate", () => {
+  const normalized = normalizeProfile(mergeProfiles(DEFAULT_PROFILE, { titleBlock: { dropPatterns: ["^Boilerplate:"] } }));
+  assert.deepEqual(normalized.titleBlock.drop, ["^Boilerplate:"]);
+  assert.equal(normalized.titleBlock.dropPatterns, undefined);
+  const spj = loadProfile("spj", { set: [] });
+  assert.ok(spj.titleBlock.drop.some((rule) => rule.re?.test("Short Title: My Paper")));
 });

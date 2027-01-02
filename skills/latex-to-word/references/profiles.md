@@ -33,7 +33,7 @@ headings:
   blankBefore: [1, 2]      # levels that get an empty paragraph in front
   1: { size: 14pt, bold: true, align: left, before: 12pt, after: 6pt }
 title:      { size: 16pt, bold: true, align: center }
-titleBlock: { abstractTitle: Abstract, keywordsLabel: "Keywords:" }
+titleBlock: { abstractTitle: Abstract, keywordsLabel: "Keywords:", drop: [] } # alias: dropPatterns
 toc:        { depth: 3, title: null }
 captions:   { size: 10pt, align: left, figurePosition: below, tablePosition: above, patterns: { figure: "...", table: "..." } }
 figures:    { maxWidth: textWidth, align: center, keepWithCaption: true }
@@ -60,7 +60,16 @@ three overrides, write a profile file that `inherits` the bundled one.
 ## Journal templates
 
 `profile from-docx journal-template.docx --out journal.yaml` reads Normal /
-Body Text / Heading 1–3 / Caption styles, page size and margins, line spacing
-and line numbering from the template and writes a profile. Review the YAML
-before using it: a template's placeholder text is ignored, but an unusual
-style set (no "Body Text") falls back to the defaults.
+Body Text (`Main Text`, `Base_Text`), Title, Heading 1–6 (`Head 1`,
+`Level1Head`, `outlineLvl`), Caption (`Legend`, `TableTitle`), References
+(`Bibliography`, `Literature`), footnotes, page size (`letter`, `a4`, …) and
+margins, line spacing, and line numbering from the template (following
+`<w:basedOn>` inheritance) and writes a profile. Review the YAML before using
+it: a template's placeholder text is ignored, and multi-column or cover-page
+`titlePg` flags are cleared when applying `--reference-doc`.
+
+`crossrefs.mode: fields` emits Word `REF` / `PAGEREF` fields targeting
+Word-valid bookmarks (`l2w_num_*` / `l2w_pg_*`), keeping prefixes like `Fig. `
+and `(` `)` outside the field so pressing F9 updates only the number. For
+numbered equation `REF` fields, pair it with `equations.numbers: table`; for
+section `REF` fields, pair it with `headings.numbered: true`.

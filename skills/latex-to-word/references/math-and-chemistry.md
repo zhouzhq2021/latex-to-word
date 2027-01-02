@@ -5,9 +5,9 @@
 The flattener turns inline math into runs with real super/subscripts when
 that is lossless. It handles: letters, Greek and symbols, numbers,
 `\mathrm` / `\text` / `\operatorname` / `\mathbf` / `\mathit` / `\mathbb`,
-scripts (`x_i`, `10^{-3}`, nested `m^{a}_{t,i}`), `\,` thin spaces, binary
-operators (`=`, `+`, `\times`, `\le`), `\circ` (degree on the baseline), and
-`\mathcal`/`\mathfrak` (as italic letters). Everything else — `\frac`,
+scripts (`x_i`, `10^{-3}`, nested `m^{a}_{t,i}`, `^{\#}`, `\dag`, `\ddag`),
+`\,` thin spaces, binary operators (`=`, `+`, `\times`, `\le`), `\circ`
+(degree on the baseline). Everything else — `\mathcal`, `\mathfrak`, `\frac`,
 `\sqrt`, `\sum`, `\int`, `\begin{cases}`, matrices, `\big` delimiters with
 tall content — stays a native OMML equation so Word treats it as math.
 
@@ -15,7 +15,7 @@ Profile knobs:
 
 - `math.inline: flatten | omml` — flatten simple inline math to text (default)
   or keep every inline formula as an equation.
-- `math.blackboard: letter | double` — ℝ as `R` (italic) or kept as OMML.
+- `math.blackboard: letter | unicode` — `\mathbb{R}` as `R` (upright) or `ℝ`.
 - `equations.numbers: eqarr | table | inline | none` — display equation numbers.
 - `equations.numberFormat: "({n})"` — the number's printed form.
 - `typography.shortMinusInScripts`, `shortMinusBeforeDigits` — use a hyphen

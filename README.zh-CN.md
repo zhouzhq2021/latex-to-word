@@ -3,9 +3,12 @@
 **把 LaTeX / Markdown 确定性地导出为可投稿的 Word（.docx）。** 基于 pandoc 的转换引擎：期刊 profile、Word 原生公式、三线表、精确解析的交叉引用与文献编号、行号——并附带 [Agent Skill](skills/latex-to-word)，让 AI 助手一键跑完整个流程。
 
 [![CI](https://github.com/zhouzhq2021/latex-to-word/actions/workflows/ci.yml/badge.svg)](https://github.com/zhouzhq2021/latex-to-word/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/latex-to-word?color=blue)](https://www.npmjs.com/package/latex-to-word)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [English](README.md)
+
+![latex-to-word：LaTeX 源码导出为投稿级 Word（.docx）左右对比图](docs/preview.png)
 
 ## 为什么需要它
 
@@ -22,12 +25,14 @@
 需要 **Node ≥ 18** 和 **pandoc ≥ 3.0**。可选：`pdftoppm` 或 `gs`（处理 PDF/EPS 图片）。
 
 ```bash
-# 直接从 GitHub 安装
-npm install -g github:zhouzhq2021/latex-to-word
+npm install -g latex-to-word      # 来自 npm（release workflow 发布，带 provenance）
 latex-to-word doctor
 
-# 或从源码目录
-git clone https://github.com/zhouzhq2021/latex-to-word && cd latex-to-word && npm install -g .
+# 不安装直接运行
+npx -y latex-to-word export main.tex
+
+# 直接从 GitHub 安装（版本之间）
+npm install -g github:zhouzhq2021/latex-to-word
 ```
 
 ## 快速开始
@@ -77,7 +82,7 @@ node bin/cli.mjs export examples/paper/notes.md -o notes.docx               # �
 | 领域 | LaTeX | Markdown |
 |---|---|---|
 | 结构 | `\input`/`\include`、注释、`\graphicspath`、自定义宏、`\tableofcontents` → Word 目录域 | front matter（标题、作者、摘要）、`toc: true` |
-| 标题区 | `\title`、`\author[角标]`（authblk）、`\affil`、`\date`、abstract / keywords 环境、`\thanks` | YAML `title`、`author`、`date`、`abstract`、`keywords` |
+| 标题区 | `\title`、`\author[角标]`（authblk）、`\affil` / `\begin{affiliations}`、`\date`、abstract、`\keywords` 与关键词环境、`\thanks` | YAML `title`、`author`、`date`、`abstract`、`keywords` |
 | 公式 | 简单行内公式 → 带真实上下标的文本；其余 → Word 原生 OMML；编号公式右侧编号（`eqArr`）并带书签 | 同左 |
 | 化学 / 单位 | `\ce`、`\pu`（mhchem），`\qty`、`\SI`、`\num`、`\unit` 和 `\DeclareSIUnit`（siunitx） | 文中的 `\ce{}`/`\qty{}` |
 | 交叉引用 | `\ref`、`\eqref`、`\autoref`、`\cref`、`\pageref`；章节编号；`fields` 模式生成可更新的 Word REF 域 | — |

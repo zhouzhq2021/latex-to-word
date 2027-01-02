@@ -3,9 +3,12 @@
 **Deterministic LaTeX / Markdown → submission-ready Word (.docx).** A pandoc-based engine with journal profiles, native Word equations, three-line tables, resolved cross-references and citations, line numbers — plus an [Agent Skill](skills/latex-to-word) so an AI agent can run the whole workflow.
 
 [![CI](https://github.com/zhouzhq2021/latex-to-word/actions/workflows/ci.yml/badge.svg)](https://github.com/zhouzhq2021/latex-to-word/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/latex-to-word?color=blue)](https://www.npmjs.com/package/latex-to-word)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [中文说明](README.zh-CN.md)
+
+![latex-to-word: LaTeX source to submission-ready Word (.docx) side-by-side preview](docs/preview.png)
 
 ## Why
 
@@ -22,12 +25,14 @@ Most journals still ask for a Word file at submission, and `pandoc paper.tex -o 
 Needs **Node ≥ 18** and **pandoc ≥ 3.0**. Optional: `pdftoppm` or `gs` for PDF/EPS figures.
 
 ```bash
-# straight from GitHub
-npm install -g github:zhouzhq2021/latex-to-word
+npm install -g latex-to-word      # from npm (the release workflow publishes with provenance)
 latex-to-word doctor
 
-# or from a checkout
-git clone https://github.com/zhouzhq2021/latex-to-word && cd latex-to-word && npm install -g .
+# without installing
+npx -y latex-to-word export main.tex
+
+# straight from GitHub (between releases)
+npm install -g github:zhouzhq2021/latex-to-word
 ```
 
 ## Quick start
@@ -79,7 +84,7 @@ three-line table — and the resolved "Figure 1, Table 1, Eq. (1)" in the text.
 | Area | LaTeX | Markdown |
 |---|---|---|
 | Structure | `\input`/`\include`, comments, `\graphicspath`, custom macros, `\tableofcontents` → Word TOC field | front matter (title, authors, abstract), `toc: true` |
-| Title block | `\title`, `\author[marks]` (authblk), `\affil`, `\date`, abstract and keyword environments, `\thanks` | YAML `title`, `author`, `date`, `abstract`, `keywords` |
+| Title block | `\title`, `\author[marks]` (authblk), `\affil` / `\begin{affiliations}`, `\date`, abstract, `\keywords` / keyword environments, `\thanks` | YAML `title`, `author`, `date`, `abstract`, `keywords` |
 | Math | simple inline math → text with real super/subscripts; the rest → native OMML equations; numbered equations get Word-native right-aligned numbers (`eqArr`) and bookmarks | same |
 | Chemistry / units | `\ce`, `\pu` (mhchem), `\qty`, `\SI`, `\num`, `\unit` and `\DeclareSIUnit` (siunitx) | raw `\ce{}`/`\qty{}` in prose |
 | Cross-references | `\ref`, `\eqref`, `\autoref`, `\cref`, `\pageref`; section numbering; `fields` mode emits live Word REF fields | — |

@@ -53,7 +53,7 @@ export function titleBlockFromLatex(tb, P) {
     fragments.push(tex);
   };
   if (tb.title) add("title", tb.title);
-  for (const author of tb.authors) if (author.name) add("author", `${author.marks ? `\\textsuperscript{${author.marks}}` : ""}${author.name}`);
+  for (const author of tb.authors) if (author.name) add("author", `${author.name}${author.marks ? `\\textsuperscript{${author.marks}}` : ""}`);
   for (const aff of tb.affiliations) if (aff.body) add("affiliation", `${aff.marks ? `\\textsuperscript{${aff.marks}}` : ""}${aff.body}`);
   if (tb.date) add("date", tb.date);
   if (tb.abstract) add("abstract", tb.abstract);

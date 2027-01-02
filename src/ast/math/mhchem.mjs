@@ -295,8 +295,8 @@ export function ceToTextTokens(body) {
   return out;
 }
 
-/** TeX for a math span. */
-export function ceToTex(body) {
+/** TeX for a math span. Set `{ upright: true }` so element/state letters stay roman inside `$...$`. */
+export function ceToTex(body, { upright = false } = {}) {
   let out = "";
   let pending = false;
   for (const tok of ceTokens(body)) {
@@ -307,7 +307,7 @@ export function ceToTex(body) {
     }
     if (pending && out) out += "\\ ";
     pending = false;
-    if (kind === "t") out += value;
+    if (kind === "t") out += upright && /[A-Za-z]/.test(value) ? `\\mathrm{${value}}` : value;
     else if (kind === "sub") out += `_{${value}}`;
     else if (kind === "sup") out += `^{${value}}`;
     else if (kind === "arrow") out += ARROW_TEX[value] ?? "\\rightarrow";

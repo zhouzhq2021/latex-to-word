@@ -4,6 +4,8 @@
 
 - `\input{…}` / `\include{…}` recursively (also inside the preamble, so
   `\input{sections/author_names}` works). Missing files are reported.
+- `\IfFileExists{file}{then}{else}` conditionals are evaluated relative to the
+  project directory before scanning `\externaldocument`, `\input`, or `\figdir`.
 - `%` comments (outside verbatim), `comment` environments.
 - `\graphicspath{{figs/}}` and `\newcommand{\figdir}{…}` for image lookup;
   `\DeclareSIUnit\rpm{rpm}` custom units; bibliography commands.
@@ -14,15 +16,21 @@
 
 ## Title block
 
-`\title`, `\author[marks]{Name}` (several `\author`s, or `\and` inside one),
-`\affil[marks]{…}`, `\date{}`, `abstract` and `keywords` / `IEEEkeywords`
-environments are extracted and rebuilt as Title / Author / Affiliation / Date /
-AbstractTitle / Abstract / Keywords paragraphs in that order. `\thanks{}`
-becomes a footnote on the author. `\maketitle` is removed.
+`\title`, `\author[marks]{Name}` (several `\author`s, or `\and` inside one;
+marks sit after the name), `\affil[marks]{…}` or `\begin{affiliations}` /
+`\begin{affiliation}` environments (split on `\\`, `\\[len]`, `\par`, or blank
+lines), `\date{}`, `abstract`, and `\keywords{…}` or `keywords` /
+`IEEEkeywords` environments are extracted and rebuilt as Title / Author /
+Affiliation / Date / AbstractTitle / Abstract / Keywords paragraphs in that
+order. `\thanks{}` becomes a footnote on the author. `\maketitle` is removed.
 
-Journal-specific paragraphs that follow `\maketitle` (a running head, "Short
-Title: …") are body paragraphs; drop them with `--set titleBlock.drop.0="^Short Title:"`
-(see the schema) or edit them in Word.
+Journal-specific paragraphs, divs, or unnumbered sections that follow
+`\maketitle` (a running head, "Short Title: …") can be dropped with
+`--set titleBlock.drop.0="^Short Title:"` (alias `titleBlock.dropPatterns`);
+the `spj` profile drops `Short Title:`, `Running Title:`, and `Running Head:`
+by default. Recognized summary environments (`teaser`, `highlights`,
+`keypoints`, `graphicalabstract`, `tocentry`) are styled with `Abstract`
+unless dropped.
 
 ## Numbers: .aux
 
@@ -36,13 +44,19 @@ older than the sources triggers a warning.
 
 ## Bibliography: .bbl
 
-A `.bbl` next to the main file or in `build/` is used automatically, or pass
-`--bib file.bbl`. natbib/bibtex `.bbl` entries are parsed by pandoc (journal
-formatting preserved); biblatex `.bbl` entries are formatted with a generic
-numeric style — for a journal-exact style use `--bib refs.bib --csl style.csl`
-(pandoc's citeproc). Citation numbers come from the `.aux` (`\bibcite`,
-`\abx@aux@number`) when present, else from the printed order. Each `[n]` links
-to its entry.
+A non-empty `.bbl` next to the main file or in `build/` is used automatically,
+or pass `--bib file.bbl`. If a document declares a bibliography and has no own
+`.bbl`, an `\externaldocument` target's `.bbl` is checked as a fallback.
+Supporting Information documents that only import citation numbers via
+`\input{main_bibcites.aux}` resolve inline `[n]` (folded as `[1–3, 5]`)
+without duplicating the reference list or emitting dangling links.
+natbib/bibtex `.bbl` entries are parsed by pandoc (journal formatting
+preserved); biblatex/biber 3.x `.bbl` entries are formatted with a generic
+numeric style (including `\verb{doi}` / `\verb{url}`) — for a journal-exact
+style use `--bib refs.bib --csl style.csl` (pandoc's citeproc). Citation
+numbers come from the `.aux` (`\bibcite`, `\abx@aux@number`) when present, else
+from the printed order. Each `[n]` links to its entry when a reference list is
+emitted.
 
 ## Math, chemistry, units
 

@@ -18,7 +18,7 @@ import { distillProfile } from "./docx/distill.mjs";
 import { stringifyYaml } from "./profile/yaml.mjs";
 import { findPandoc, pandocVersion, versionSupported, which } from "./ast/pandoc.mjs";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 const BUNDLED = listBundledProfiles().join(", ");
 
@@ -40,7 +40,7 @@ Options for export / inspect:
       --reference-doc <file> use a journal's Word template; the template wins where it says something
       --resource-path <a:b>  where images are looked up (default: the input's directory)
       --from <markdown|latex> force the input format
-      --bib <file.bib>        bibliography for pandoc's citeproc (repeatable)
+      --bib <file.bib|file.bbl>  bibliography (.bbl from LaTeX, or .bib for citeproc; repeatable)
       --csl <style.csl>       CSL style for --bib
       --report <text|md|json> report format (default text)
       --report-file <file>    also write the report here

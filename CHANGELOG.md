@@ -6,6 +6,60 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-02
+
+### Added
+
+- `examples/paper`: publication-style Arrhenius plot figure, richer showcase
+  manuscript (`\keywords`, OMML fraction/sum equation, three-line table), and
+  `main.bbl` references; `scripts/make-preview.mjs` and `docs/preview.png`
+  side-by-side preview banner for README and GitHub Social preview.
+- Support for `\keywords{...}` / `\keyword{...}` commands in addition to
+  keyword environments, and `\IfFileExists{file}{then}{else}` conditional
+  resolution in LaTeX preflight.
+- `titleBlock.dropPatterns` accepted as an alias for `titleBlock.drop`; `spj`
+  profile now drops `Short Title:`, `Running Title:`, and `Running Head:` by
+  default; pre-body summary environments (`teaser`, `highlights`, `keypoints`,
+  `graphicalabstract`, `tocentry`) render in the `Abstract` style and can be
+  matched by `titleBlock.drop`.
+- Aux-only shared citation resolution (`citationsFromAux`) for Supporting
+  Information documents that import `main_bibcites.aux` without their own
+  `.bbl`; non-empty `.bbl` discovery and fallback to `\externaldocument`
+  target `.bbl` when needed; consecutive numeric citations folded with
+  en-dashes (`[1–3, 5]`).
+- `audit` now validates `bookmarkStart` integer `w:id` uniqueness, matching
+  `bookmarkEnd` tags, and `REF`/`PAGEREF` Word bookmark names and targets.
+
+### Fixed
+
+- Author affiliation marks now appear after the author's name instead of before
+  it; `\begin{affiliations}` splits on `\\[len]`, `\\*`, `\par`, and blank
+  lines without leaking optional spacing arguments.
+- `\dag`, `\ddag`, and escaped script symbols (`$^{\#}$`, `$^{1,2,\dag}$`)
+  now flatten into real Word superscripts instead of remaining equation objects.
+- `readAux` no longer mistakes biblatex `\abx@aux@cite{refsection}{key}`'s
+  first argument (`0`) for a citation number; parses nested natbib `\bibcite`
+  entries; `mergeAux` never prefixes citation keys with `xr-hyper` prefixes.
+- `parseBiblatex` now handles Biber 3.x 4-level nested `\name` groups,
+  `key={value}` fields, `\verb{doi}`/`\verb{url}` blocks, and `\bibrangedash` /
+  `\bibinitperiod` / `\bibinitdelim`.
+- `applyEquations` assigns monotonic integer bookmark `w:id`s instead of
+  `NaN` on prefixed equation numbers (`S1`, `S2`, …), and `postProcess`
+  deduplicates duplicate `bookmarkStart`/`bookmarkEnd` pairs emitted by pandoc
+  when a LaTeX table carries multiple `\label` commands.
+- `distillProfile` now reads `<w:sz w:val="..."/>` properly, follows
+  `<w:basedOn>` inheritance, detects `Main Text` / `Head 1` / `Level1Head` /
+  `Legend` / `References` / `Title` style aliases, matches standard page sizes
+  (`letter`, `a4`, …), and formats quarter-inch margins cleanly;
+  `applySections` clears inherited `titlePg` and `cols` from templates.
+- `crossrefs.mode: fields` now emits Word-valid bookmark names
+  (`l2w_num_*` / `l2w_pg_*`), fixes Pandoc `Span` attribute shape, preserves
+  `Fig. ` / `(` `)` prefixes outside `REF` fields, bookmarks LaTeX captions
+  without printed numbers, bookmarks bare numbers in `table`-mode equations and
+  numbered headings, and handles `PAGEREF` targets.
+
+## [0.1.0] - 2027-01-01
+
 ### Added
 
 - First public release of the engine, CLI (`latex-to-word` / `l2w`), bundled

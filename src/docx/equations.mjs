@@ -8,6 +8,7 @@
 
 import { element, ensureChild, findEntries, firstChild, localName, replaceWith, setAttr } from "./xml.mjs";
 import { jc, m, w } from "./build.mjs";
+import { fieldBookmark } from "../ast/crossref.mjs";
 
 /**
  * @param {object} doc parsed document.xml
@@ -20,10 +21,12 @@ export function applyEquations(doc, P, ctx) {
   stats.display = entries.length;
   const mode = P.equations.numbers;
   const numbers = ctx.equations ?? [];
+  let nextId = 50000;
+  const allocId = () => String(++nextId);
   if (mode === "none" || numbers.length === 0) {
     for (const { el, parent } of entries) {
       alignParagraph(el, P);
-      labelParagraph(parent, el, numbers[entries.findIndex((e) => e.el === el)]);
+      labelParagraph(parent, el, numbers[entries.findIndex((e) => e.el === el)], allocId);
     }
     return stats;
   }
@@ -31,14 +34,14 @@ export function applyEquations(doc, P, ctx) {
     stats.skipped.push(`expected ${numbers.length} display equations, found ${entries.length}; numbering left out`);
     for (const { el, parent } of entries) {
       alignParagraph(el, P);
-      labelParagraph(parent, el, numbers[entries.findIndex((e) => e.el === el)]);
+      labelParagraph(parent, el, numbers[entries.findIndex((e) => e.el === el)], allocId);
     }
     return stats;
   }
   entries.forEach(({ el, parent }, index) => {
     const info = numbers[index];
     alignParagraph(el, P);
-    if (mode !== "table") labelParagraph(parent, el, info);
+    if (mode !== "table") labelParagraph(parent, el, info, allocId);
     if (!info?.number) return;
     const formatted = P.equations.numberFormat.replace("{n}", info.number);
     if (mode === "eqarr") {
@@ -54,7 +57,7 @@ export function applyEquations(doc, P, ctx) {
       omath.children.push(m("r", {}, m("rPr", {}, m("sty", { "m:val": "p" })), m("t", { "xml:space": "preserve" }, `    ${formatted}`)));
       stats.numbered++;
     } else if (mode === "table") {
-      const table = equationTable(el, formatted, info, P);  // bookmarks sit inside the equation cell
+      const table = equationTable(el, formatted, info, P, allocId);  // bookmarks sit inside the equation cell
       replaceWith(parent, el, table);
       stats.numbered++;
     }
@@ -62,12 +65,12 @@ export function applyEquations(doc, P, ctx) {
   return stats;
 }
 
-/** Bookmark a labelled equation's paragraph so \ref links have a target. Ids stay above pandoc's. */
-function labelParagraph(parent, el, info) {
+/** Bookmark a labelled equation's paragraph so \ref links have a target. Ids stay well above pandoc's. */
+function labelParagraph(parent, el, info, allocId) {
   const names = [...new Set([...(info?.labels ?? []), ...(info?.label ? [info.label] : [])])];
-  names.forEach((name, i) => {
+  names.forEach((name) => {
     if (!name || !parent || parent.children.indexOf(el) < 0) return;
-    const id = String(5000 + (info.number ? Number(info.number) * 10 : 0) + i);
+    const id = allocId();
     const at = parent.children.indexOf(el);
     parent.children.splice(at, 0, w("bookmarkStart", { "w:id": id, "w:name": name }));
     parent.children.splice(at + 2, 0, w("bookmarkEnd", { "w:id": id }));
@@ -81,17 +84,37 @@ function alignParagraph(omathPara, P) {
 }
 
 /** A borderless three-column table: [ ] [ equation ] [ (n) ]. */
-function equationTable(omathPara, formatted, info, P) {
+function equationTable(omathPara, formatted, info, P, allocId) {
   const width = P.page.textWidth;
   const side = Math.round(width * 0.1);
   const middle = width - 2 * side;
   const omath = firstChild(omathPara, "oMath");
   const empty = w("p", {}, w("pPr", {}, w("spacing", { "w:before": 0, "w:after": 0 })));
   const names = [...new Set([...(info.labels ?? []), ...(info.label ? [info.label] : [])])].filter(Boolean);
-  const marks = names.flatMap((name, i) => [w("bookmarkStart", { "w:id": String(5000 + Number(info.number ?? 0) * 10 + i), "w:name": name })]);
-  const ends = names.map((_, i) => w("bookmarkEnd", { "w:id": String(5000 + Number(info.number ?? 0) * 10 + i) }));
+  const eqIds = names.map(() => allocId());
+  const marks = names.map((name, i) => w("bookmarkStart", { "w:id": eqIds[i], "w:name": name }));
+  const ends = names.map((_, i) => w("bookmarkEnd", { "w:id": eqIds[i] }));
   const equation = w("p", {}, w("pPr", {}, w("spacing", { "w:before": 0, "w:after": 0 }), jc("center")), ...marks, omath ?? "", ...ends);
-  const number = w("p", {}, w("pPr", {}, w("spacing", { "w:before": 0, "w:after": 0 }), jc("right")), w("r", {}, w("t", {}, formatted)));
+  // In fields mode, wrap just the bare equation number with Word-safe l2w_num_* bookmarks.
+  let numChildren = [w("r", {}, w("t", {}, formatted))];
+  if (info.number && names.length && P.crossrefs?.mode === "fields") {
+    const idx = formatted.indexOf(info.number);
+    const numIds = names.map(() => allocId());
+    const numStarts = names.map((name, i) => w("bookmarkStart", { "w:id": numIds[i], "w:name": fieldBookmark("l2w_num", name) }));
+    const numEnds = names.map((_, i) => w("bookmarkEnd", { "w:id": numIds[i] }));
+    if (idx >= 0) {
+      const pre = formatted.slice(0, idx);
+      const post = formatted.slice(idx + info.number.length);
+      numChildren = [
+        ...(pre ? [w("r", {}, w("t", {}, pre))] : []),
+        ...numStarts,
+        w("r", {}, w("t", {}, info.number)),
+        ...numEnds,
+        ...(post ? [w("r", {}, w("t", {}, post))] : []),
+      ];
+    }
+  }
+  const number = w("p", {}, w("pPr", {}, w("spacing", { "w:before": 0, "w:after": 0 }), jc("right")), ...numChildren);
   const cell = (widthTwips, ...paragraphs) =>
     w("tc", {}, w("tcPr", {}, w("tcW", { "w:w": widthTwips, "w:type": "dxa" }), w("vAlign", { "w:val": "center" })), ...paragraphs);
   const row = w("tr", {}, w("trPr", {}, w("cantSplit")), cell(side, empty), cell(middle, equation), cell(side, number));

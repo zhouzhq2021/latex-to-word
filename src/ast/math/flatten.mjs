@@ -22,7 +22,7 @@ const LETTER = /^\p{L}/u;
 const WRAPPER = /^\\(mathrm|text|operatorname|mathbf|mathit|mathcal|mathscr|mathfrak|mathbb|boldsymbol|bm)\{/;
 const ACCENT = new RegExp(`^\\\\(${Object.keys(ACCENTS).join("|")})\\s*\\{([A-Za-z0-9])\\}`);
 const OPENING = "([{";
-const SCRIPT_SYMBOLS = { ast: "*", star: "⋆", prime: "′", dagger: "†", ddagger: "‡", circ: "°", pm: "±", mp: "∓", times: "×", cdot: "·", infty: "∞", in: "∈", to: "→", le: "≤", ge: "≥", neq: "≠", approx: "≈", sim: "∼", AA: "Å", "%": "%", "|": "‖" };
+const SCRIPT_SYMBOLS = { ast: "*", star: "⋆", prime: "′", dag: "†", ddag: "‡", dagger: "†", ddagger: "‡", circ: "°", pm: "±", mp: "∓", times: "×", cdot: "·", infty: "∞", in: "∈", to: "→", le: "≤", ge: "≥", neq: "≠", approx: "≈", sim: "∼", AA: "Å", "%": "%", "|": "‖" };
 
 export function balanced(text, start) {
   let depth = 0;
@@ -187,6 +187,16 @@ export function tokenizeMath(body, options = {}, mode = { italic: true, bold: fa
       i += 1;
       continue;
     }
+    if (ch === "×") {
+      toks.push(["op", "×"]);
+      i += 1;
+      continue;
+    }
+    if ("°‰%·–—".includes(ch)) {
+      push("up", ch);
+      i += 1;
+      continue;
+    }
     return null;
   }
   return toks;
@@ -200,6 +210,7 @@ export function scriptText(raw, options = {}) {
   s = s.replaceAll("}", "");
   for (const [name, glyph] of Object.entries({ ...GREEK_LOWER, ...UPRIGHT, ...SCRIPT_SYMBOLS })) s = s.replaceAll("\\" + name, glyph);
   s = s.replaceAll("\\,", "").replaceAll("\\ ", "").replaceAll("\\;", "").replaceAll("\\:", "");
+  s = s.replace(/\\([#&$%_])/g, "$1");
   s = s.replaceAll("---", "—").replaceAll("--", "–");
   if (/[\\_^{}]/.test(s)) return null;
   // TeX minus is U+2212, but a leading sign on a numeric exponent is a

@@ -1,0 +1,36 @@
+name: Release
+
+# Publishes to npm with provenance when a v* tag is pushed (the tag must
+# match package.json's version), or manually from main. The token is a
+# granular access token with publish rights stored as the NPM_TOKEN secret.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: pandoc/actions/setup@v1
+        with:
+          version: "3.6.4"
+      - name: Tag matches package.json version
+        if: github.event_name == 'push'
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - name: Test
+        run: npm test
+      - name: Publish
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

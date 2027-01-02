@@ -11,11 +11,18 @@ export function auditPackage(pkg, P = null) {
   const findings = [];
   const add = (level, code, message, detail = null) => findings.push({ level, code, message, detail });
 
-  // 1. Every XML part parses.
+  // 1. Every XML part parses and has no JS serialization leaks.
   for (const name of pkg.names()) {
     if (!/\.(xml|rels)$/.test(name)) continue;
     try {
-      parseXml(pkg.getText(name));
+      const parsed = parseXml(pkg.getText(name));
+      for (const el of findAll(parsed.root)) {
+        for (const [k, v] of el.attrs) {
+          if (v.includes("[object") || v === "NaN") {
+            add("error", "xml", `${name}: malformed attribute ${k}="${v}" on ${el.name}`);
+          }
+        }
+      }
     } catch (error) {
       add("error", "xml", `${name} is not well-formed: ${error.message}`);
     }
@@ -64,10 +71,12 @@ export function auditPackage(pkg, P = null) {
     }
   }
 
-  // 4. Fields balanced; bookmarks unique and non-empty.
+  // 4. Fields balanced; bookmarks unique, integer ids, matching ends.
   let begin = 0;
   let end = 0;
   const bookmarks = new Map();
+  const bookmarkIds = new Map();
+  const bookmarkEnds = new Set();
   for (const fld of findAll(doc, "fldChar")) {
     const type = fld.attrs.find(([k]) => k === "w:fldCharType")?.[1];
     if (type === "begin") begin += 1;
@@ -79,14 +88,59 @@ export function auditPackage(pkg, P = null) {
   }
   if (begin !== end) add("error", "fields", `${begin} field beginnings but ${end} ends`);
   for (const mark of findAll(doc, "bookmarkStart")) {
+    const id = mark.attrs.find(([k]) => k === "w:id")?.[1];
+    if (id == null || !/^\d+$/.test(id)) add("error", "bookmarks", `bookmarkStart has invalid w:id "${id}"`);
+    else if (bookmarkIds.has(id)) add("error", "bookmarks", `bookmarkStart w:id="${id}" is used more than once`);
+    else bookmarkIds.set(id, true);
     const name = mark.attrs.find(([k]) => k === "w:name")?.[1];
     if (!name) continue;
     bookmarks.set(name, (bookmarks.get(name) ?? 0) + 1);
+  }
+  for (const mark of findAll(doc, "bookmarkEnd")) {
+    const id = mark.attrs.find(([k]) => k === "w:id")?.[1];
+    if (id != null) bookmarkEnds.add(id);
+  }
+  for (const id of bookmarkIds.keys()) {
+    if (!bookmarkEnds.has(id)) add("error", "bookmarks", `bookmarkStart w:id="${id}" has no matching bookmarkEnd`);
   }
   for (const [name, count] of bookmarks) if (count > 1) add("error", "bookmarks", `bookmark "${name}" is defined ${count} times`);
   for (const link of findAll(doc, "hyperlink")) {
     const anchor = link.attrs.find(([k]) => k === "w:anchor")?.[1];
     if (anchor && !bookmarks.has(anchor)) add("warning", "links", `internal link to missing bookmark "${anchor}"`);
+  }
+  // Check REF / PAGEREF field instructions point to valid Word bookmarks.
+  const fieldStack = [];
+  const fieldInstrs = [];
+  const collectFields = (node) => {
+    if (!isElement(node)) return;
+    const ln = localName(node);
+    if (ln === "fldSimple") {
+      const instr = node.attrs.find(([k]) => k === "w:instr")?.[1];
+      if (instr) fieldInstrs.push(instr);
+    } else if (ln === "fldChar") {
+      const type = node.attrs.find(([k]) => k === "w:fldCharType")?.[1];
+      if (type === "begin") fieldStack.push({ instr: "", inInstr: true });
+      else if (type === "separate" && fieldStack.length) fieldStack[fieldStack.length - 1].inInstr = false;
+      else if (type === "end" && fieldStack.length) {
+        const closed = fieldStack.pop();
+        if (closed.instr) fieldInstrs.push(closed.instr);
+      }
+    } else if (ln === "instrText" && fieldStack.length && fieldStack[fieldStack.length - 1].inInstr) {
+      fieldStack[fieldStack.length - 1].instr += textContent(node);
+    }
+    for (const child of node.children) collectFields(child);
+  };
+  collectFields(doc);
+  for (const instr of fieldInstrs) {
+    const m = /^\s*(REF|PAGEREF)\s+([^\s\\]+)/i.exec(instr);
+    if (!m) continue;
+    const targetName = m[2];
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(targetName)) {
+      add("warning", "fields", `${m[1].toUpperCase()} field targets invalid Word bookmark name "${targetName}"`);
+    }
+    if (!bookmarks.has(targetName)) {
+      add("warning", "fields", `${m[1].toUpperCase()} field targets missing bookmark "${targetName}"`);
+    }
   }
 
   // 5. Leftover TeX and unresolved markers in visible text.

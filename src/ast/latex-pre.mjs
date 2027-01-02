@@ -74,6 +74,51 @@ export function stripComments(text) {
 }
 
 /**
+ * Evaluate `\IfFileExists{candidate}{then}{else}` conditionals relative to
+ * `dir` so only the active branch is scanned for `\externaldocument`,
+ * `\input`, `\figdir`, etc.
+ */
+export function resolveConditionals(text, dir) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const next = text.indexOf("\\IfFileExists", i);
+    if (next < 0) {
+      out += text.slice(i);
+      break;
+    }
+    const afterCmd = next + "\\IfFileExists".length;
+    if (/[a-zA-Z]/.test(text[afterCmd] ?? "")) {
+      out += text.slice(i, afterCmd);
+      i = afterCmd;
+      continue;
+    }
+    const skipWs = (pos) => {
+      while (pos < text.length && /\s/.test(text[pos])) pos += 1;
+      return pos;
+    };
+    const p1 = skipWs(afterCmd);
+    const g1 = readGroup(text, p1);
+    const p2 = g1 ? skipWs(g1[1]) : -1;
+    const g2 = g1 ? readGroup(text, p2) : null;
+    const p3 = g2 ? skipWs(g2[1]) : -1;
+    const g3 = g2 ? readGroup(text, p3) : null;
+    if (!g1 || !g2 || !g3) {
+      out += text.slice(i, afterCmd);
+      i = afterCmd;
+      continue;
+    }
+    out += text.slice(i, next);
+    const candidate = g1[0].trim();
+    const resolved = path.resolve(dir, candidate);
+    const exists = fs.existsSync(resolved) || (!path.extname(candidate) && fs.existsSync(resolved + ".tex"));
+    out += resolveConditionals(exists ? g2[0] : g3[0], dir);
+    i = g3[1];
+  }
+  return out;
+}
+
+/**
  * Resolve \input{…} and \include{…} recursively.
  * `.aux` and `.bbl` files are not inlined: their content is macro soup for
  * pandoc. The .aux files are collected in `auxFiles` for the number
@@ -107,7 +152,7 @@ export function expandInputs(text, dir, seen = new Set(), notes = [], auxFiles =
       continue;
     }
     seen.add(target);
-    const body = stripComments(fs.readFileSync(target, "utf8"));
+    const body = resolveConditionals(stripComments(fs.readFileSync(target, "utf8")), dir);
     out += "\n" + expandInputs(body, dir, seen, notes, auxFiles) + "\n";
     i += m.index + m[0].length;
   }
@@ -186,7 +231,7 @@ export function expandProseMacros(text, units, notes) {
     }
     const si = expandSiunitx(text, i, units);
     if (si) {
-      out += `$${tokensToTex(si.tokens)}$`;
+      out += `$${tokensToTex(si.tokens, { upright: true })}$`;
       i = si.end;
       continue;
     }
@@ -196,7 +241,7 @@ export function expandProseMacros(text, units, notes) {
       if (end) {
         const body = end[0];
         try {
-          out += `$${m[1] === "ce" ? ceToTex(body) : tokensToTex(puTokens(body))}$`;
+          out += `$${m[1] === "ce" ? ceToTex(body, { upright: true }) : tokensToTex(puTokens(body), { upright: true })}$`;
         } catch (error) {
           if (!(error instanceof ChemError)) throw error;
           notes.push({ code: "ce", message: error.message, detail: body.slice(0, 60) });
@@ -295,10 +340,10 @@ export function extractTitleBlock(text) {
       i = next;
       continue;
     }
-    for (const name of ["title", "author", "affil", "affiliation", "date"]) {
+    for (const name of ["title", "author", "affil", "affiliation", "date", "keywords", "keyword"]) {
       hit = command(name, next);
       if (hit) {
-        kind = name;
+        kind = name === "keyword" ? "keywords" : name;
         break;
       }
     }
@@ -322,9 +367,10 @@ export function extractTitleBlock(text) {
       // \author{A \and B} is several authors.
       for (const part of splitAnd(hit.body)) tb.authors.push({ marks: hit.marks, name: part.trim() });
     } else if (kind === "affiliation-env") {
-      // One affiliation per \ or blank line; marks come as $^{1}$ inside the text.
-      for (const piece of hit.body.split(/\\\\|\n\s*\n/)) {
-        if (piece.trim()) tb.affiliations.push({ marks: null, body: piece.trim() });
+      // One affiliation per \\ (with optional *[len]), blank line, or \par; marks come as $^{1}$ / \textsuperscript{1} inside the text.
+      for (const piece of hit.body.split(/\\\\\*?(?:\s*\[[^\]]*\])?|\n\s*\n|\\par\b/)) {
+        const cleaned = piece.trim().replace(/^\\item\s*/, "").trim();
+        if (cleaned) tb.affiliations.push({ marks: null, body: cleaned });
       }
     } else tb.affiliations.push({ marks: hit.marks, body: hit.body.trim() });
   }
@@ -358,7 +404,7 @@ function splitAnd(body) {
 export function prepareLatexInput(mainFile, { resourcePath = [] } = {}) {
   const dir = path.dirname(mainFile);
   const notes = [];
-  const raw = stripComments(fs.readFileSync(mainFile, "utf8"));
+  const raw = resolveConditionals(stripComments(fs.readFileSync(mainFile, "utf8")), dir);
   const preambleEnd = raw.indexOf("\\begin{document}");
   const preamble = preambleEnd >= 0 ? raw.slice(0, preambleEnd) : "";
   const info = scanPreamble(preamble);

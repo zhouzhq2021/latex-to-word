@@ -24,17 +24,23 @@ function normalizeArgs(attrs, children) {
   return [attrs, children.flat()];
 }
 
-/** Paragraph spacing from a compiled spacing record; null parts are omitted. */
+/** Paragraph spacing from a compiled spacing record (flat or nested); null parts are omitted. */
 export function spacing(s, extra = {}) {
   if (!s) return null;
   const attrs = {};
-  if (s.beforeLines != null) attrs["w:beforeLines"] = s.beforeLines;
-  if (s.before != null) attrs["w:before"] = s.before;
-  if (s.afterLines != null) attrs["w:afterLines"] = s.afterLines;
-  if (s.after != null) attrs["w:after"] = s.after;
-  if (s.line != null) {
-    attrs["w:line"] = s.line;
-    attrs["w:lineRule"] = s.lineRule ?? "auto";
+  const beforeTwips = typeof s.before === "object" && s.before !== null ? s.before.twips : s.before;
+  const beforeLines = s.beforeLines ?? (typeof s.before === "object" && s.before !== null ? s.before.lines : null);
+  const afterTwips = typeof s.after === "object" && s.after !== null ? s.after.twips : s.after;
+  const afterLines = s.afterLines ?? (typeof s.after === "object" && s.after !== null ? s.after.lines : null);
+  const lineVal = typeof s.line === "object" && s.line !== null ? s.line.line : s.line;
+  const lineRule = (typeof s.line === "object" && s.line !== null ? s.line.lineRule : null) ?? s.lineRule ?? "auto";
+  if (beforeLines != null) attrs["w:beforeLines"] = beforeLines;
+  if (beforeTwips != null) attrs["w:before"] = beforeTwips;
+  if (afterLines != null) attrs["w:afterLines"] = afterLines;
+  if (afterTwips != null) attrs["w:after"] = afterTwips;
+  if (lineVal != null) {
+    attrs["w:line"] = lineVal;
+    attrs["w:lineRule"] = lineRule;
   }
   Object.assign(attrs, extra);
   return w("spacing", attrs);

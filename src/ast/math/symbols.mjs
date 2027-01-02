@@ -22,7 +22,7 @@ export const GREEK_UPPER = {
 export const UPRIGHT = {
   ...GREEK_UPPER,
   infty: "∞", partial: "∂", nabla: "∇", emptyset: "∅", varnothing: "∅", hbar: "ℏ", Re: "ℜ", Im: "ℑ", wp: "℘",
-  circ: "°", degree: "°", prime: "′", dagger: "†", ddagger: "‡", S: "§", P: "¶", copyright: "©", AA: "Å",
+  circ: "°", degree: "°", prime: "′", dag: "†", ddag: "‡", dagger: "†", ddagger: "‡", S: "§", P: "¶", copyright: "©", AA: "Å",
   "%": "%", ldots: "…", dots: "…", cdots: "⋯", blacksquare: "■", square: "□", blacktriangle: "▲", triangle: "△",
   imath: "ı", jmath: "ȷ", neg: "¬", flat: "♭", natural: "♮", sharp: "♯", checkmark: "✓", star: "⋆",
 };
