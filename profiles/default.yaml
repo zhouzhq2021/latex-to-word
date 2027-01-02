@@ -1,0 +1,195 @@
+# Default profile: a generic journal manuscript.
+#
+# Times New Roman 12 pt, double spaced, continuous line numbers, centered
+# page numbers — the format most journals ask for at submission. Every key
+# of the schema is listed here with its default value, so this file doubles
+# as the reference. Profiles that `inherits: default` only need to list what
+# they change.
+#
+# Lengths take units (1.25in, 2cm, 10pt); a bare number is twips (1/20 pt).
+# Font sizes are points ("11pt" or 11). Line spacing is a multiple ("2.0"),
+# or "exact 12pt" / "atLeast 12pt". Paragraph spacing is "6pt" or "0.5 line"
+# or { line: 0.5, length: "6pt" } to write both.
+
+name: default
+description: "Generic manuscript: Times New Roman 12 pt, double spaced, line numbers, page numbers."
+
+page:
+  size: letter            # letter, a4, a5, b5, legal, executive, tabloid, statement, folio, quarto, 10x14 — or "8.27in x 11.69in"
+  orientation: portrait   # portrait | landscape
+  margins:
+    top: 1in
+    bottom: 1in
+    left: 1in
+    right: 1in
+  header: 0.5in           # distance from the page edge to the header
+  footer: 0.5in
+  gutter: 0in
+
+# continuous | perPage | none — or { mode: continuous, countBy: 1, start: 1, distance: 360 }
+lineNumbering: continuous
+
+pageNumbers:
+  enabled: true
+  position: footer        # header | footer | none
+  align: center           # left | center | right | inside | outside
+  format: decimal         # decimal | upperRoman | lowerRoman | upperLetter | lowerLetter
+  start: 1
+  size: 10pt
+
+fonts:
+  latin: Times New Roman
+  eastAsia: null          # font for CJK runs, e.g. SimSun (宋体) or Microsoft YaHei
+  size: 12pt
+  math: Cambria Math      # OMML font; Word falls back to Cambria Math when it is not installed
+  code: Consolas
+  language: en-US
+
+paragraph:
+  line: 2.0
+  before: 0pt
+  after: 0pt
+  align: left             # left | center | right | justify
+  firstLineIndent: 0pt
+
+headings:
+  numbered: false         # number headings "1", "1.1", … like LaTeX \section
+  blankBefore: []         # levels that get an empty paragraph in front, e.g. [2, 3]
+  1: { size: 14pt, bold: true, italic: false, align: left, before: 12pt, after: 6pt, line: null, color: null, allCaps: false, pageBreakBefore: false, keepNext: true, keepLines: true }
+  2: { size: 13pt, bold: true, italic: false, align: left, before: 10pt, after: 6pt, line: null, color: null, allCaps: false, pageBreakBefore: false, keepNext: true, keepLines: true }
+  3: { size: 12pt, bold: true, italic: false, align: left, before: 10pt, after: 6pt, line: null, color: null, allCaps: false, pageBreakBefore: false, keepNext: true, keepLines: true }
+  4: { size: 12pt, bold: true, italic: true, align: left, before: 10pt, after: 6pt, line: null, color: null, allCaps: false, pageBreakBefore: false, keepNext: true, keepLines: true }
+  5: { size: 12pt, bold: true, italic: true, align: left, before: 10pt, after: 6pt, line: null, color: null, allCaps: false, pageBreakBefore: false, keepNext: true, keepLines: true }
+  6: { size: 12pt, bold: true, italic: true, align: left, before: 10pt, after: 6pt, line: null, color: null, allCaps: false, pageBreakBefore: false, keepNext: true, keepLines: true }
+
+title: { size: 16pt, bold: true, align: center, before: 0pt, after: 12pt }
+
+# Everything between the title and the first heading. size: null means the
+# body size; line: null the body spacing. abstractTitle is the heading text
+# over the abstract (null for none); keywordsLabel is bolded before the keywords.
+titleBlock:
+  abstractTitle: Abstract
+  drop: []                # regexes; paragraphs before the first heading that match are removed
+  keywordsLabel: "Keywords:"
+  author: { size: null, bold: false, align: center, before: 0pt, after: 6pt, line: null }
+  affiliation: { size: 10pt, align: center, before: 0pt, after: 12pt, line: 1.0 }
+  date: { size: null, align: center, before: 0pt, after: 12pt }
+  abstract: { size: null, align: justify, before: 0pt, after: 12pt, line: null }
+  abstractHeading: { size: null, bold: true, align: left, before: 12pt, after: 6pt }
+  keywords: { size: null, align: left, before: 6pt, after: 12pt }
+
+# \tableofcontents (LaTeX) or `toc: true` (front matter) writes a Word TOC
+# field over the headings; title: null keeps pandoc's localized default.
+toc: { depth: 3, title: null }
+
+captions:
+  size: 10pt
+  italic: false
+  bold: false
+  align: left
+  before: 6pt
+  after: 12pt
+  line: null              # null = inherit the body line spacing
+  figurePosition: below
+  tablePosition: above
+  # Paragraphs that start like this become captions when they sit next to an
+  # image or a table (Markdown written without pandoc caption syntax).
+  patterns:
+    figure: "^(?:Supplementary\\s+)?(?:Fig\\.?|Figure|Scheme|Chart|Graph)\\s*S?\\d+[A-Za-z]?[.:]"
+    table: "^(?:Supplementary\\s+)?Table\\s*S?\\d+[.:]"
+  # Caption continuations (table footnotes): sized like captions.
+  notes:
+    patterns: []
+    size: null
+    before: 0pt
+    after: 6pt
+
+figures:
+  maxWidth: textWidth      # or an absolute length such as 6.5in
+  align: center
+  keepWithCaption: true
+  before: 6pt
+
+tables:
+  style: three-line        # three-line | grid | none
+  size: 10pt
+  widths: fit              # fit (content-aware) | auto (Word autofit) | fixed (pandoc's widths)
+  repeatHeader: true
+  cantSplit: true
+  align: center
+  headerAlign: center      # left | center | right | keep
+  line: 1.0
+  cellMargins: { top: 2pt, bottom: 2pt, left: 3pt, right: 3pt }
+
+equations:
+  numbers: eqarr           # eqarr (Word-native, number flush right) | table (3-column, enables fields) | inline | none
+  numberFormat: "({n})"
+  align: center
+
+math:
+  inline: flatten          # flatten simple inline math into text runs | omml keeps everything as equations
+  blackboard: letter       # \mathbb{R} as "R" (letter) or "ℝ" (unicode)
+
+chemistry:
+  prose: text              # \ce{...} in prose as text with real sub/superscripts | math
+
+citations:
+  superscript: false       # raise [1], [2–4] in the body text
+  pattern: "\\[(\\d+(?:[\\u2013-]\\d+)?(?:\\s*,\\s*\\d+(?:[\\u2013-]\\d+)?)*)\\]"
+  max: 400                 # numbers above this are not citation numbers
+
+# Styled callouts in running text, e.g. bold "Fig. 3" but roman "Supplementary Fig. S3".
+# scope: body (default: not in captions, headings or references) | everywhere
+callouts: []
+#  - pattern: "(?<!Supplementary )(\\b(?:Figure|Fig\\.) \\d+)"
+#    style: bold            # bold | italic | bold-italic
+#    scope: body
+
+references:
+  headingPattern: "^(References|REFERENCES|Bibliography|LITERATURE CITED|Literature Cited|BIBLIOGRAPHY)$"
+  line: null
+  before: 0pt
+  after: 0pt
+  hangingIndent: 0pt
+  linkifyUrls: false       # make bare URLs in the list clickable
+
+typography:
+  nbsp: keep               # keep | space — non-breaking spaces from ~ and siunitx
+  thinSpace: keep          # keep | space — thin spaces from \,
+  shortMinusInScripts: true     # superscript exponents use "-" not "−"
+  shortMinusBeforeDigits: false # negative numbers in text use "-" not "−"
+  degreeFromCircle: true
+
+links:
+  style: hyperlink         # hyperlink (colored) | plain (black, still clickable)
+
+crossrefs:
+  mode: static             # static (numbers as typed) | fields (live SEQ/REF/PAGEREF fields; needs equations.numbers: table)
+  figure: Fig.
+  table: Table
+  equation: "({n})"
+  section: "Section {n}"
+  page: "page {n}"
+
+sections:
+  numbered: false          # same as headings.numbered
+  depth: 3
+
+footnotes:
+  size: 9pt
+  line: 1.0
+
+code:
+  size: 9pt
+
+lists:
+  line: null
+  before: 0pt
+  after: 0pt
+
+metadata:
+  title: null              # overrides the document title in docProps/core.xml
+  author: null
+  subject: null
+  keywords: null
+  neutralAppProperties: true   # do not advertise the converter in docProps/app.xml

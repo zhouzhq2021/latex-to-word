@@ -1,0 +1,7 @@
+node_modules/
+*.docx
+!tests/fixtures/**/*.docx
+!tests/golden/**/*.docx
+/tmp/
+.DS_Store
+*.log

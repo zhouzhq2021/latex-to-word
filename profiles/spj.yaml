@@ -1,0 +1,63 @@
+# Science Partner Journals (AAAS/Science Partner Journals) manuscript, as
+# used for an Energy Material Advances submission: US Letter with 1.25 in
+# margins, Times New Roman 11 pt, double spaced with a half-line cushion,
+# continuous line numbers, centered page numbers, three-line tables, 10 pt
+# captions, bold main-text figure callouts (Supplementary Fig. stays roman).
+name: spj
+inherits: default
+description: "Science Partner Journals manuscript (Energy Material Advances): US Letter, 1.25 in margins, Times New Roman 11 pt, double spaced, line numbers, three-line tables, bold figure callouts."
+
+page:
+  margins: { top: 1.25in, bottom: 1.25in, left: 1.25in, right: 1.25in }
+
+fonts:
+  size: 11pt
+  eastAsia: Times New Roman
+
+paragraph:
+  line: 2.0
+  before: { line: 0.5, length: 6pt }
+  after: { line: 0.5, length: 6pt }
+  align: justify
+
+headings:
+  blankBefore: [2, 3]
+  1: { size: 17pt, bold: true, italic: false, align: center, before: { line: 0.5, length: 6pt }, after: { line: 0.5, length: 6pt } }
+  2: { size: 15pt, bold: true, italic: false, align: left, before: { line: 0.5, length: 6pt }, after: { line: 0.5, length: 6pt } }
+  3: { size: 13pt, bold: true, italic: false, align: left, before: { line: 0.5, length: 6pt }, after: { line: 0.5, length: 6pt } }
+  4: { size: 11pt, bold: true, italic: true, align: left, before: { line: 0.5, length: 6pt }, after: { line: 0.5, length: 6pt } }
+
+captions:
+  size: 10pt
+  italic: false
+  line: 2.0
+  before: { line: 0.5, length: 6pt }
+  after: { line: 0.5, length: 6pt }
+
+tables:
+  style: three-line
+  size: 10pt
+  widths: fit
+
+pageNumbers:
+  size: 9pt
+
+callouts:
+  - pattern: "(?<!Supplementary )(\\b(?:Figure|Fig\\.) )(\\d{1,2})([A-Za-z](?:[,\\u2013-][A-Za-z])*)?"
+    style: bold
+    scope: everywhere   # headings and captions too, as the journal's template does
+
+typography:
+  nbsp: space
+  shortMinusBeforeDigits: true
+
+references:
+  headingPattern: "^(REFERENCES|References)$"
+  line: 2.0
+  before: 0pt
+  after: 0pt
+
+lists:
+  line: 2.0
+  before: 0pt
+  after: 0pt

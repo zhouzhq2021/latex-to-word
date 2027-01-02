@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: pandoc/actions/setup@v1
+        if: runner.os != 'Windows'
+        with:
+          version: "3.6.4"
+      - name: Install pandoc (Windows)
+        if: runner.os == 'Windows'
+        run: choco install pandoc --no-progress -y
+      - name: Locate pandoc (Windows)
+        if: runner.os == 'Windows'
+        run: echo "L2W_PANDOC=C:\Program Files\Pandoc\pandoc.exe" >> "$GITHUB_ENV"
+        shell: bash
+      - name: Check (syntax, skill conventions, unit tests)
+        run: npm run check
+      - name: Test (unit + end-to-end)
+        run: npm test
+      - name: CLI smoke test
+        run: |
+          node bin/cli.mjs doctor
+          node bin/cli.mjs profiles
+          node bin/cli.mjs export examples/paper/main.tex -o smoke.docx --report md
+        shell: bash
