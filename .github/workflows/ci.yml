@@ -3,7 +3,21 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - "CODE_OF_CONDUCT.md"
+      - "SECURITY.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - ".github/dependabot.yml"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "LICENSE"
+      - "CODE_OF_CONDUCT.md"
+      - "SECURITY.md"
 
 jobs:
   test:
