@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-02
+
+### Fixed
+
+- Internal cross-reference links with pandoc ≥ 3.15 (what Chocolatey and most
+  current package managers install). From 3.15 on, pandoc's docx writer hashes
+  the bookmark names it derives from element ids and hashes link targets with
+  a different input, so every `\ref`/`\eqref` link produced by the writer
+  pointed at a bookmark that did not exist. All internal links, their target
+  bookmarks (headings, figure and table captions) and the `fields`-mode
+  number bookmarks are now written directly as OOXML under the label's own
+  name, independent of the pandoc version.
+- Headings without an explicit id get a stable `sec-1`, `sec-1-2` id instead of
+  a per-run hash, so bookmarks, TOC entries and REF fields survive re-exports.
+
 ## [0.1.1] - 2027-01-02
 
 ### Added

@@ -102,8 +102,8 @@ export function numberHeadings(ctx, report, P = null) {
   const fields = P?.crossrefs?.mode === "fields";
   for (const { block, number } of ctx.sectionNumbers ?? []) {
     const label = block.c[1][0];
-    const numNode = fields && label ? Span(mkAttr(fieldBookmark("l2w_num", label)), [Str(`${number}`)]) : Str(`${number}`);
-    block.c[2] = [numNode, Space(), ...block.c[2]];
+    const numNode = fields && label ? rawBookmark(fieldBookmark("l2w_num", label), [Str(`${number}`)]) : [Str(`${number}`)];
+    block.c[2] = [...numNode, Space(), ...block.c[2]];
     numbered++;
   }
   report.counts.headingsNumbered = numbered;
@@ -124,6 +124,7 @@ export function resolveCrossrefs(ast, P, ctx, report) {
   let unresolved = 0;
   const fields = P.crossrefs.mode === "fields";
   const pagerefLabels = new Set();
+  const referenced = new Set();
   mapBlocks(ast.blocks, {}, {
     inline: (node) => {
       if (node.t !== "Link") return node;
@@ -147,29 +148,33 @@ export function resolveCrossrefs(ast, P, ctx, report) {
       }
       const text = formatRef(type, target, names);
       if (external) return [Str(text)];
+
+      // From pandoc 3.15 on, the docx writer hashes the bookmark names it
+      // derives from element ids, and hashes link targets differently, so a
+      // Link to "#label" ends up as a hyperlink to a bookmark that does not
+      // exist. Internal links are therefore written here as raw OOXML around
+      // the label's own name, and every referenced target gets a raw
+      // bookmark under that name (markTargets below; equation bookmarks are
+      // written by the OOXML stage, where the number is placed).
+      referenced.add(label);
+      let content;
       if (fields && type === "pageref") {
-        const pgBm = target.hasNumBookmark ? fieldBookmark("l2w_num", label) : fieldBookmark("l2w_pg", label);
-        if (!target.hasNumBookmark) pagerefLabels.add(label);
-        node.c[1] = [field(`PAGEREF ${pgBm} \\h`, "1")];
-      } else if (fields && label && target.hasNumBookmark) {
-        const bmName = fieldBookmark("l2w_num", label);
-        const refField = field(`REF ${bmName} \\h`, target.number);
+        content = [field(`PAGEREF ${fieldBookmark("l2w_pg", label)} \\h`, "1")];
+      } else if (fields && target.hasNumBookmark) {
+        const refField = field(`REF ${fieldBookmark("l2w_num", label)} \\h`, target.number);
         if (type === "eqref" && target.type === "equation") {
           const [pre = "(", suf = ")"] = names.equation.split("{n}");
-          node.c[1] = [...(pre ? [Str(pre)] : []), refField, ...(suf ? [Str(suf)] : [])];
+          content = [...(pre ? [Str(pre)] : []), refField, ...(suf ? [Str(suf)] : [])];
         } else if (type === "autoref" || type === "ref+label" || type === "vref" || type === "cref") {
           const prefixWord = formatPrefix(target.type, names);
-          node.c[1] = [...(prefixWord ? [Str(`${prefixWord} `)] : []), refField];
-        } else {
-          node.c[1] = [refField];
-        }
-      } else {
-        node.c[1] = [Str(text)];
-      }
+          content = [...(prefixWord ? [Str(`${prefixWord} `)] : []), refField];
+        } else content = [refField];
+      } else content = [Str(text)];
       resolved++;
-      return node;
+      return [RawInline("openxml", `<w:hyperlink w:anchor="${xmlName(label)}">`), ...content, RawInline("openxml", "</w:hyperlink>")];
     },
   });
+  markTargets(ast, referenced);
   if (fields) {
     wrapCaptionNumbers(ast, targets, names, pagerefLabels, report);
     ctx.updateFields = true;
@@ -180,6 +185,36 @@ export function resolveCrossrefs(ast, P, ctx, report) {
 }
 
 const inferType = (label) => (/^(fig|fig\.|figure)[:.-]/i.test(label) ? "figure" : /^(tab|tbl|table)[:.-]/i.test(label) ? "table" : /^(eq|equation)[:.-]/i.test(label) ? "equation" : /^(sec|chapter|ch|subsec|appendix)[:.-]/i.test(label) ? "section" : "other");
+
+/**
+ * A raw bookmark under its own name at every referenced heading, figure or
+ * table. Figures and tables are bookmarked around their caption's first
+ * block (pandoc places the element's id on the caption paragraph anyway).
+ */
+function markTargets(ast, labels) {
+  if (!labels.size) return;
+  const mark = (blocks) => {
+    const first = blocks.find((b) => b.t === "Para" || b.t === "Plain");
+    if (first) first.c.unshift(...rawBookmark(label, []));
+  };
+  let label = null;
+  mapBlocks(ast.blocks, {}, {
+    block: (block) => {
+      if (block.t === "Header") label = block.c[1][0];
+      else if (block.t === "Figure") label = block.c[0][0];
+      else if (block.t === "Table") label = block.c[0][0];
+      else if (block.t === "Div" && block.c[1].some((b) => b.t === "Table")) label = block.c[0][0];
+      else return block;
+      if (!labels.has(label)) return block;
+      if (block.t === "Header") block.c[2].unshift(...rawBookmark(label, []));
+      else mark(captionParts(block.c[1])[1]);
+      return block;
+    },
+  });
+}
+
+/** Escape a bookmark name for an XML attribute. */
+const xmlName = (label) => label.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 const cleanName = (name) => name.replace(/\\texorpdfstring\{([^}]*)\}\{[^}]*\}/, "$1").replace(/[{}]/g, "").trim();
 
@@ -223,6 +258,20 @@ function field(instr, cached) {
  * is prepended. Unnumbered targets referenced by `\pageref` get an empty
  * `l2w_pg_...` bookmark.
  */
+let rawBookmarkId = 3000;
+
+/**
+ * A Word bookmark written as raw OOXML around `inlines`. pandoc's docx
+ * writer hashes the names of bookmarks it derives from Span/Header ids
+ (from 3.15 on), which would leave every REF field below pointing at
+ * nothing; writing the bookmark ourselves keeps the name we chose.
+ */
+function rawBookmark(name, inlines) {
+  const id = rawBookmarkId++;
+  const esc = xmlName(name);
+  return [RawInline("openxml", `<w:bookmarkStart w:id="${id}" w:name="${esc}"/>`), ...inlines, RawInline("openxml", `<w:bookmarkEnd w:id="${id}"/>`)];
+}
+
 function wrapCaptionNumbers(ast, targets, names, pagerefLabels, report) {
   let wrapped = 0;
   const wrap = (block, label) => {
@@ -241,13 +290,13 @@ function wrapCaptionNumbers(ast, targets, names, pagerefLabels, report) {
         const matchStart = labelled ? m.index + m[0].lastIndexOf(m[1]) : m.index + m[0].indexOf(m[1]);
         const split = splitAt(cb.c, matchStart, matchStart + m[1].length);
         if (!split) continue;
-        cb.c = [...split.before, Span(mkAttr(bmName), [Str(m[1])]), ...split.after];
+        cb.c = [...split.before, ...rawBookmark(bmName, [Str(m[1])]), ...split.after];
         wrapped++;
         return;
       }
       // Standard LaTeX caption without printed prefix: prepend one carrying the bookmark.
       const kindWord = target.type === "table" ? names.table : names.figure;
-      cb.c = [Strong([Str(`${kindWord} `), Span(mkAttr(bmName), [Str(target.number)]), Str(".")]), Space(), ...cb.c];
+      cb.c = [Strong([Str(`${kindWord} `), ...rawBookmark(bmName, [Str(target.number)]), Str(".")]), Space(), ...cb.c];
       wrapped++;
       return;
     }
@@ -262,7 +311,7 @@ function wrapCaptionNumbers(ast, targets, names, pagerefLabels, report) {
       } else if (block.t === "Header") {
         const label = block.c[1][0];
         if (label && pagerefLabels.has(label)) {
-          block.c[2].unshift(Span(mkAttr(fieldBookmark("l2w_pg", label)), []));
+          block.c[2].unshift(...rawBookmark(fieldBookmark("l2w_pg", label), []));
           pagerefLabels.delete(label);
         }
       }
