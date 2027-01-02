@@ -102,8 +102,8 @@ export function numberHeadings(ctx, report, P = null) {
   const fields = P?.crossrefs?.mode === "fields";
   for (const { block, number } of ctx.sectionNumbers ?? []) {
     const label = block.c[1][0];
-    const numNode = fields && label ? Span(mkAttr(fieldBookmark("l2w_num", label)), [Str(`${number}`)]) : Str(`${number}`);
-    block.c[2] = [numNode, Space(), ...block.c[2]];
+    const numNode = fields && label ? rawBookmark(fieldBookmark("l2w_num", label), [Str(`${number}`)]) : [Str(`${number}`)];
+    block.c[2] = [...numNode, Space(), ...block.c[2]];
     numbered++;
   }
   report.counts.headingsNumbered = numbered;
@@ -124,6 +124,7 @@ export function resolveCrossrefs(ast, P, ctx, report) {
   let unresolved = 0;
   const fields = P.crossrefs.mode === "fields";
   const pagerefLabels = new Set();
+  const referencedHeadings = new Set();
   mapBlocks(ast.blocks, {}, {
     inline: (node) => {
       if (node.t !== "Link") return node;
@@ -163,12 +164,13 @@ export function resolveCrossrefs(ast, P, ctx, report) {
         } else {
           node.c[1] = [refField];
         }
-      } else if (target.type === "equation") {
-        // The label lives inside math, which never reaches pandoc's docx
-        // writer, so the writer has no element to hang a bookmark on: its
-        // link would dangle (pandoc ≥ 3.15 hashes bookmark names, so the
-        // anchor cannot even be predicted). The bookmark is written by the
-        // OOXML stage under the label's own name; link to it directly.
+      } else if (target.type === "equation" || target.type === "section") {
+        // Equation labels live inside math and heading bookmarks are hashed
+        // by the docx writer from 3.15 on: neither is reachable through
+        // pandoc's own link. Referenced headings get a raw bookmark under
+        // the label's name (markHeadings below); the OOXML stage writes the
+        // equation ones.
+        if (target.type === "section") referencedHeadings.add(label);
         resolved++;
         return [RawInline("openxml", `<w:hyperlink w:anchor="${xmlName(label)}">`), Str(text), RawInline("openxml", "</w:hyperlink>")];
       } else {
@@ -182,6 +184,7 @@ export function resolveCrossrefs(ast, P, ctx, report) {
       return node;
     },
   });
+  if (referencedHeadings.size) markHeadings(ast, referencedHeadings);
   if (fields) {
     wrapCaptionNumbers(ast, targets, names, pagerefLabels, report);
     ctx.updateFields = true;
@@ -192,6 +195,16 @@ export function resolveCrossrefs(ast, P, ctx, report) {
 }
 
 const inferType = (label) => (/^(fig|fig\.|figure)[:.-]/i.test(label) ? "figure" : /^(tab|tbl|table)[:.-]/i.test(label) ? "table" : /^(eq|equation)[:.-]/i.test(label) ? "equation" : /^(sec|chapter|ch|subsec|appendix)[:.-]/i.test(label) ? "section" : "other");
+
+/** A raw bookmark (under the label) at the start of every referenced heading. */
+function markHeadings(ast, labels) {
+  mapBlocks(ast.blocks, {}, {
+    block: (block) => {
+      if (block.t === "Header" && labels.has(block.c[1][0])) block.c[2].unshift(...rawBookmark(block.c[1][0], []));
+      return block;
+    },
+  });
+}
 
 /** Escape a bookmark name for an XML attribute. */
 const xmlName = (label) => label.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
