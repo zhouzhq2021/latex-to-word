@@ -165,6 +165,10 @@ export function resolveCrossrefs(ast, P, ctx, report) {
         }
       } else {
         node.c[1] = [Str(text)];
+        // Point the link at the label's bookmark. pandoc's own url is kept
+        // otherwise, and from 3.15 on its LaTeX reader gives \eqref a hashed
+        // anchor that matches no bookmark, so the link would dangle.
+        node.c[2][0] = `#${label}`;
       }
       resolved++;
       return node;

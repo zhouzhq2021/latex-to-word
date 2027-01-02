@@ -27,3 +27,11 @@ for (const m of x.matchAll(/w:anchor="([^"]+)"/g)) {
   const s = x.slice(Math.max(0, m.index - 420), m.index + 160).replace(/\s+/g, " ");
   console.log("LINKCTX", m[1], "::", s.replace(/<w:rPr>.*?<\/w:rPr>/g, "").slice(-380));
 }
+// fields scenario
+const d2 = fs.mkdtempSync(path.join(os.tmpdir(), "l2w-diag2-"));
+fs.mkdirSync(path.join(d2, "figs"));
+fs.copyFileSync(new URL("../examples/paper/figs/one.png", import.meta.url), path.join(d2, "figs", "one.png"));
+fs.copyFileSync(new URL("../examples/paper/main.tex", import.meta.url), path.join(d2, "main.tex"));
+const r2 = await exportDocx({ input: [path.join(d2, "main.tex")], output: path.join(d2, "fields.docx"), set: ["crossrefs.mode=fields", "equations.numbers=table", "headings.numbered=true"] });
+console.log("FIELDS scenario:", JSON.stringify(r2.summary));
+for (const f of r2.findings) if (f.level !== "ok") console.log("  ", f.level, f.code, "-", f.message);
