@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
+### Added
+
+- Bundled `elsevier`, `nature` (Springer Nature) and `science` (AAAS)
+  profiles, written from the publishers' instructions and with the source
+  noted in each profile header. `science` is single-spaced on US Letter —
+  AAAS asks for single spacing in initial manuscripts — and `nature` follows
+  the Springer Nature template (double spaced, continuous line numbers).
+- **Journal auto-detection.** `--profile` now defaults to `auto`: the profile
+  is chosen from the LaTeX class (`elsarticle`/`cas_*` → elsevier,
+  `sn-jnl`/`sn-*` → nature, `science` → science, `Definitions_mdpi` → mdpi)
+  or a `journal:` key in Markdown front matter, else `default`. `latex-to-word
+  export main.tex` is the whole command; `--journal` is an alias of
+  `--profile`.
+- `profile from-docx` / `--reference-doc` know the Elsevier (`Front/Title`,
+  `Author`, `Address`, `Body Text`) and Springer Nature (`Text Body`,
+  `Author names`, `Figure legend`) style names.
+
+### Changed
+
+- README quick start is one command; the journal-profile table lists all
+  eight bundled profiles with what each sets and where it comes from.
+
 ## [0.2.0] - 2027-01-02
 
 ### Added

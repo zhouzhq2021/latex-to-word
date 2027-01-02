@@ -210,7 +210,7 @@ export function distillProfile(bytes) {
   // Normal); these are the ones seen in publisher templates.
   // Most specific first: "Paragraph"/"Main Text" are the running-text styles
   // of SPJ and MDPI templates, "Base_Text" is only their parent.
-  const body = styleByName(styles, "BodyText", "Body Text", "MainText", "Main Text", "Main text", "Maintext0", "Paragraph", "ContinuedParagraph", "SX-Bodytext", "SX-Bodytextflush", "ParaText", "TextBody", "BaseText", "Base_Text") ?? normal;
+  const body = styleByName(styles, "BodyText", "Body Text", "MainText", "Main Text", "Main text", "Maintext0", "Paragraph", "ContinuedParagraph", "SX-Bodytext", "SX-Bodytextflush", "ParaText", "TextBody", "Text Body", "Bodytext", "BaseText", "Base_Text") ?? normal;
   if (body) {
     const props = readChainProps(styles, body);
     if (Object.keys(props.spacing).length) out.paragraph = { ...out.paragraph, ...props.spacing };
@@ -222,7 +222,7 @@ export function distillProfile(bytes) {
 
   // Not "Head": in Science Partner Journals templates that is the first-level
   // section heading; the article title is "SX-Title".
-  const titleStyle = styleByName(styles, "Title", "Title1", "Title2", "SX-Title", "SX-Articlehead", "ArticleTitle", "Article Title", "PaperTitle");
+  const titleStyle = styleByName(styles, "Title", "Title1", "Title2", "SX-Title", "SX-Articlehead", "ArticleTitle", "Article Title", "PaperTitle", "FrontTitle", "Front/Title", "Front Title", "Articlehead");
   let titleOwnsSize = false;
   if (titleStyle) {
     const props = readChainProps(styles, titleStyle);
@@ -250,7 +250,7 @@ export function distillProfile(bytes) {
   // Figure legends and table titles: publishers use one style for both
   // ("Legend") or two ("TableTitle" + "Legend"); the first found sets the
   // size, the figure legend wins for alignment.
-  const captionStyles = ["Legend", "FigureLegend", "Figure Legend", "FigCaption", "Fig. Caption", "ImageCaption", "Image Caption", "TableCaption", "Table Caption", "TableTitle", "TableLegend", "Caption", "SX-Legend", "SX-Tabletitle", "SX-Tablelegend"]
+  const captionStyles = ["Legend", "FigureLegend", "Figure Legend", "FigLegend", "Fig. Legend", "FigCaption", "Fig. Caption", "ImageCaption", "Image Caption", "TableCaption", "Table Caption", "TableTitle", "TableLegend", "Caption", "SX-Legend", "SX-Tabletitle", "SX-Tablelegend"]
     .map((name) => styleByName(styles, name))
     .filter(Boolean);
   const seenCap = new Set();
@@ -306,12 +306,12 @@ export function distillProfile(bytes) {
   // Title block: authors, affiliations, abstract and keywords as the template styles them.
   const titleBlock = {};
   const blockStyle = (names) => { const st = styleByName(styles, ...names); return st ? readChainProps(styles, st) : null; };
-  const author = blockStyle(["Authors", "AuthorsFull", "Authors Full", "Author", "SX-Authornames", "Authornames"]);
+  const author = blockStyle(["Authors", "AuthorsFull", "Authors Full", "Authornames", "Author Names", "AuthorName", "Author", "SX-Authornames"]);
   if (author) {
     titleBlock.author = { ...pick(author.run, ["size", "bold", "italic"]), ...pick(author.spacing, ["before", "after", "line"]) };
     if (author.align) titleBlock.author.align = author.align;
   }
-  const affiliation = blockStyle(["Addresses", "Affiliation", "Affiliations", "SX-Affiliation", "AuthorAddress", "Address"]);
+  const affiliation = blockStyle(["Affiliations", "Addresses", "Affiliation", "SX-Affiliation", "AuthorAddress", "Address"]);
   if (affiliation) {
     titleBlock.affiliation = { ...pick(affiliation.run, ["size"]), ...pick(affiliation.spacing, ["after", "line"]) };
     if (affiliation.align) titleBlock.affiliation.align = affiliation.align;
@@ -376,7 +376,7 @@ export function distillProfile(bytes) {
  * the user decides, instead of the distiller guessing.
  */
 function sampleDirectFormatting(doc, out, styles) {
-  const bodyStyle = styleByName(styles, "BodyText", "Body Text", "MainText", "Main Text", "Maintext0", "Paragraph", "ContinuedParagraph", "SX-Bodytext", "ParaText", "BaseText", "Base_Text");
+  const bodyStyle = styleByName(styles, "BodyText", "Body Text", "MainText", "Main Text", "Maintext0", "Paragraph", "ContinuedParagraph", "SX-Bodytext", "ParaText", "TextBody", "Text Body", "BaseText", "Base_Text");
   const bodyIds = new Set([bodyStyle && attr(bodyStyle, "w:styleId"), ...(bodyStyle ? descendants(styles, attr(bodyStyle, "w:styleId")) : [])].filter(Boolean));
   if (!bodyIds.size) bodyIds.add("Normal");
   const mode = (values) => {
@@ -443,7 +443,7 @@ function descendants(styles, id) {
   return out;
 }
 
-const titleStyleIds = new Set(["title", "title1", "title2", "sx-title", "sx-articlehead", "articletitle", "papertitle"]);
+const titleStyleIds = new Set(["title", "title1", "title2", "sx-title", "sx-articlehead", "articletitle", "papertitle", "fronttitle", "front/title", "front title", "articlehead"]);
 
 /** Heading level (1-6) of a paragraph style id, following basedOn; 0 if none. */
 function headingLevelOf(styles, id) {

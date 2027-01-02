@@ -37,32 +37,20 @@ npm install -g github:zhouzhq2021/latex-to-word
 
 ## Quick start
 
+One command. The journal is detected from `\documentclass` (`elsarticle`, `sn-jnl`, `Definitions_mdpi`, …) or front matter `journal:`, and the right profile is applied:
+
 ```bash
-latex-to-word export main.tex -o manuscript.docx                 # LaTeX project (\input, .aux, .bbl found automatically)
-latex-to-word export paper.md --profile spj -o paper.docx        # Markdown + a journal profile
-latex-to-word inspect main.tex                                   # triage: figures, equations, labels, missing images
-latex-to-word audit manuscript.docx                              # structural checks on any .docx
-latex-to-word profiles spj                                       # print a bundled profile as YAML
-latex-to-word profile from-docx template.docx -o journal.yaml # distill a journal's Word template
+latex-to-word export main.tex            # → main.docx, journal format auto-detected, report printed
 ```
 
-A minimal YAML profile:
+Everything else is optional:
 
-```yaml
-inherits: default
-name: my-journal
-page: { size: letter, margins: { left: 1.25in, right: 1.25in, top: 1in, bottom: 1in } }
-fonts: { latin: Times New Roman, size: 11pt }
-paragraph: { line: 2.0, align: justify }
-headings:
-  1: { size: 17pt, align: center }
-  2: { size: 15pt }
-tables: { style: three-line }
-captions: { size: 10pt }
-callouts:
-  - pattern: '(?<!Supplementary )(\b(?:Figure|Fig\.) )(\d{1,2})'
-    style: bold
-    scope: everywhere
+```bash
+latex-to-word export main.tex --profile nature     # override detection: elsevier | nature | science | mdpi | spj | default | single | zh-thesis
+latex-to-word export main.tex --reference-doc tpl.docx   # the journal's own Word template
+latex-to-word inspect main.tex                     # triage first: figures, equations, labels, missing images (writes nothing)
+latex-to-word audit manuscript.docx                 # structural checks on any .docx
+latex-to-word profiles nature                       # print a bundled profile as YAML (copy and edit)
 ```
 
 Every key of the schema is listed with its default in [`profiles/default.yaml`](profiles/default.yaml).
@@ -100,11 +88,16 @@ The same manuscript, four journals, one flag:
 
 | Profile | For | What it sets |
 |---|---|---|
-| `default` | Generic submission | Times 12 pt, double spaced, continuous line numbers, page numbers |
-| `spj` | Science Partner Journals (*Energy Material Advances*, *Biomaterials Research*, …) | Letter, 1.25 in margins, Times 11 pt, bold main-text figure callouts, three-line tables |
-| `mdpi` | MDPI journals (*Applied Sciences*, *Materials*, *Batteries*, …) | A4, 2.5 cm margins, Times 12 pt, double spaced, 8 pt Arial tables, no line numbers, numbered headings |
-| `single` | Reports, theses with their own spacing | Everything above, single spaced |
-| `zh-thesis` | 中文论文 | CJK fonts, 2-character first-line indent, `参考文献` heading |
+| `elsevier` | Elsevier journals — detected from `elsarticle`, `cas_*` | A4, Times 12 pt, double spaced, continuous line numbers |
+| `nature` | Springer Nature (*Nature* family, *Scientific Reports*) — `sn-jnl`, `sn-*` | A4, 11 pt, double spaced, continuous line numbers |
+| `science` | *Science* / *Science Advances* — `science` | US Letter, 12 pt, **single spaced** (AAAS asks for single), page numbers |
+| `mdpi` | MDPI journals — `Definitions_mdpi` | A4, 2.5 cm margins, Times 12 pt, double spaced, 8 pt Arial tables, numbered headings |
+| `spj` | Science Partner Journals (*Energy Material Advances*, …) | Letter, 1.25 in margins, Times 11 pt, bold figure callouts, three-line tables |
+| `default` | Anything else (`article`, `revtex`, IEEE…) | Times 12 pt, double spaced, continuous line numbers |
+| `single` | Reports, theses with their own spacing | Single spaced |
+| `zh-thesis` | 中文论文 | CJK fonts, 2-character first-line indent |
+
+Each profile states its source in its header (`latex-to-word profiles science`). Publishers change their rules and individual journals differ — the profile gets you 95 % of the way; check the journal's *Guide for Authors* for the rest and override with `--set key=value`.
 
 Any other journal: hand its Word template to the tool.
 
@@ -114,6 +107,25 @@ latex-to-word export main.tex --profile elsevier.yaml                       # or
 ```
 
 The distiller knows the style names publishers actually use — `Paragraph`/`Head`/`Legend` (Science Partner Journals), `MainText`/`Head1`/`Literature` (MDPI), `Body Text`/`Heading 1` (Springer Nature, Elsevier) — reads page numbers from footer PAGE fields rather than guessing, and when a template's sample text contradicts its own styles it says so in `warnings` instead of guessing. Templates are never committed to this repository; only the names are known.
+
+A minimal profile of your own — inherit and change what differs:
+
+```yaml
+inherits: default
+name: my-journal
+page: { size: letter, margins: { left: 1.25in, right: 1.25in, top: 1in, bottom: 1in } }
+fonts: { latin: Times New Roman, size: 11pt }
+paragraph: { line: 2.0, align: justify }
+headings:
+  1: { size: 17pt, align: center }
+  2: { size: 15pt }
+tables: { style: three-line }
+captions: { size: 10pt }
+callouts:
+  - pattern: '(?<!Supplementary )(\b(?:Figure|Fig\.) )(\d{1,2})'
+    style: bold
+    scope: everywhere
+```
 
 ## How it works
 

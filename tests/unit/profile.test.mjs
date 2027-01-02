@@ -74,3 +74,41 @@ test("the CLI reports package.json's version, and so does the skill", async () =
   const skill = fs.readFileSync(new URL("../../skills/latex-to-word/SKILL.md", import.meta.url), "utf8");
   assert.match(skill, new RegExp(`^\\s+version: "?${pkg.version.replace(/\\./g, "\\.")}"?\\s*$`, "m"));
 });
+
+test("the journal is detected from the LaTeX class or front matter, else default", async () => {
+  const { detectProfile } = await import("../../src/profile/loader.mjs");
+  assert.equal(detectProfile({ documentclass: "elsarticle" }), "elsevier");
+  assert.equal(detectProfile({ documentclass: "cas_sc" }), "elsevier");
+  assert.equal(detectProfile({ documentclass: "sn-jnl" }), "nature");
+  assert.equal(detectProfile({ documentclass: "sn-mathphys-num" }), "nature");
+  assert.equal(detectProfile({ documentclass: "science" }), "science");
+  assert.equal(detectProfile({ documentclass: "Definitions_mdpi" }), "mdpi");
+  assert.equal(detectProfile({ journal: "MDPI" }), "mdpi");
+  assert.equal(detectProfile({ journal: "spj" }), "spj");
+  assert.equal(detectProfile({ documentclass: "article" }), "default");
+  assert.equal(detectProfile({ documentclass: "revtex4-2" }), "default");
+  assert.equal(detectProfile({}), "default");
+});
+
+test("every bundled profile loads, validates and is listed", async () => {
+  const { listBundledProfiles, loadProfile } = await import("../../src/profile/loader.mjs");
+  const names = listBundledProfiles();
+  for (const name of ["default", "single", "spj", "mdpi", "elsevier", "nature", "science"]) assert.ok(names.includes(name), name);
+  for (const name of names) {
+    const P = loadProfile(name, { set: [] });
+    assert.deepEqual(P.problems.filter((p) => p.level === "error"), [], name);
+    const description = P.raw?.description ?? P.description;
+    assert.ok(description && description.length > 20, `${name} needs a description`);
+  }
+  // The three publisher profiles disagree on purpose; keep the facts straight.
+  const science = loadProfile("science", { set: [] });
+  assert.equal(science.raw.page.size, "letter");
+  assert.equal(science.paragraph.line.line, 240, "AAAS asks for single spacing");
+  assert.equal(science.lineNumbering.mode, "none");
+  const nature = loadProfile("nature", { set: [] });
+  assert.equal(nature.paragraph.line.line, 480);
+  assert.equal(nature.lineNumbering.mode, "continuous");
+  const elsevier = loadProfile("elsevier", { set: [] });
+  assert.equal(elsevier.raw.page.size, "a4");
+  assert.equal(elsevier.lineNumbering.mode, "continuous");
+});

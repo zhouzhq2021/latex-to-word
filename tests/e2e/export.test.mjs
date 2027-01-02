@@ -291,3 +291,18 @@ test("distillProfile round-trips a generated docx, and fields mode emits valid W
   assert.equal(distilled.headings[1].keepNext, true);
   assert.equal(distilled.title.size, "16pt");
 });
+
+test("export without --profile applies the journal detected from the document class", { skip }, async () => {
+  const dir = project();
+  const tex = fs.readFileSync(path.join(dir, "main.tex"), "utf8").replace("\\documentclass[12pt]{article}", "\\documentclass[12pt]{elsarticle}");
+  fs.writeFileSync(path.join(dir, "main.tex"), tex);
+  const { summary, report } = await exportDocx({ input: [path.join(dir, "main.tex")], output: path.join(dir, "auto.docx") });
+  assert.equal(summary.errors, 0, JSON.stringify(report.issues));
+  const pkg = new OpcPackage(fs.readFileSync(path.join(dir, "auto.docx")));
+  const docXml = pkg.getText("word/document.xml");
+  assert.match(docXml, /<w:pgSz w:w="11906"/, "elsarticle → elsevier profile → A4");
+  assert.match(docXml, /<w:lnNumType/, "elsevier profile numbers lines");
+  const stylesXml = pkg.getText("word/styles.xml");
+  const body = /<w:style [^>]*w:styleId="BodyText"[\s\S]*?<\/w:style>/.exec(stylesXml)?.[0] ?? "";
+  assert.match(body, /w:line="480"/, "double spaced");
+});

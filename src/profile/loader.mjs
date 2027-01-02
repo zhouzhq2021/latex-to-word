@@ -79,6 +79,36 @@ export function resolveProfileChain(data, originDir, seen = new Set()) {
  * @param {string} [spec] bundled name or path to a .yaml/.yml/.json file
  * @param {{ set?: string[] }} [options]
  */
+/**
+ * LaTeX document classes and front-matter journal names → bundled profile.
+ * @type {Record<string, string>}
+ */
+export const CLASS_TO_PROFILE = {
+  // Elsevier
+  elsarticle: "elsevier", cassc: "elsevier", casdc: "elsevier", cascommon: "elsevier", elscls: "elsevier", elsdoc: "elsevier",
+  // Springer Nature
+  snjnl: "nature", snarticle: "nature", nature: "nature", snbasic: "nature", snmathphysnum: "nature", snmathphysay: "nature", snaps: "nature", snvancouver: "nature", snapa: "nature", snchicago: "nature", snmathphys: "nature", svjour3: "nature", snjournal: "nature",
+  // AAAS
+  science: "science", aaas: "science", scienceadvances: "science",
+  // MDPI
+  mdpi: "mdpi", definitionsmdpi: "mdpi",
+  // Science Partner Journals
+  spj: "spj", ema: "spj", "sciencepartnerjournals": "spj",
+  // Others fall back to default (IEEE, ACM, revtex, article… have no bundled profile).
+};
+
+/**
+ * Which bundled profile fits a source? `info.documentclass` comes from the
+ * LaTeX preamble, `info.journal` from front matter (`journal: mdpi`) or --set.
+ * An explicit profile or file name always wins.
+ */
+export function detectProfile({ documentclass = null, journal = null } = {}) {
+  // Keys are compared without separators: "sn-jnl", "sn_jnl", "SNJNL" all match.
+  const key = String(journal ?? documentclass ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (listBundledProfiles().includes(key)) return key;
+  return CLASS_TO_PROFILE[key] ?? "default";
+}
+
 export function loadProfile(spec = "default", options = {}) {
   let data;
   let originDir = process.cwd();

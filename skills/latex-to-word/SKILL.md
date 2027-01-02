@@ -4,7 +4,7 @@ description: Convert LaTeX projects or Markdown into submission-ready Word (.doc
 license: MIT
 metadata:
   author: Zhongquan Zhou
-  version: "0.2.0"
+  version: "0.3.0"
   source: https://github.com/zhouzhq2021/latex-to-word
 ---
 
@@ -42,16 +42,16 @@ installed one, else `npx -y latex-to-word`). Quote paths with spaces.
    images, unresolved references, no `.aux`/`.bbl`, unsupported macros.
    Ask the user only when the answer changes the result: which journal/profile,
    and whether a Word template exists.
-3. **Choose a profile** — `spj` for Science Partner Journals, `default` for a
-   generic double-spaced manuscript with line numbers, `single`, `zh-thesis`
-   (中文论文). With a journal template:
-   `l2w.sh profile from-docx template.docx --out journal.yaml`, then
-   `--profile journal.yaml`, or simply `--reference-doc template.docx`.
-   Adjust with `--set key=value` (e.g. `--set tables.style=grid`).
-   Details: `references/profiles.md`.
+3. **Profile** — usually nothing to do: the journal is detected from
+   `\documentclass` (`elsarticle`, `sn-jnl`, `Definitions_mdpi`, `science`)
+   or front matter `journal:`. Bundled: `elsevier`, `nature` (Springer
+   Nature), `science`, `mdpi`, `spj`, `default`, `single`, `zh-thesis`.
+   Pass `--profile name` when detection is wrong, `--reference-doc
+   template.docx` when the journal has a Word template, `--set key=value`
+   for one override. Details: `references/profiles.md`.
 4. **Export**
    ```bash
-   l2w.sh export main.tex -o build/manuscript.docx --profile spj --report md --report-file build/manuscript.report.md
+   l2w.sh export main.tex -o build/manuscript.docx --report md --report-file build/manuscript.report.md   # profile auto-detected
    ```
    Write outputs into a build folder or next to the source; never over a file
    the user wrote by hand. For paper + SI, export both main and SI documents.
@@ -74,7 +74,7 @@ installed one, else `npx -y latex-to-word`). Quote paths with spaces.
 ```
 l2w.sh doctor
 l2w.sh inspect <input.md | main.tex>
-l2w.sh export <input> [-o out.docx] [--profile name|file] [--set key=value] [--reference-doc template.docx]
+l2w.sh export <input> [-o out.docx] [--profile name|file] [--set key=value] [--reference-doc template.docx]   # profile auto-detected
                       [--resource-path a:b] [--bib file.bib|file.bbl] [--csl style.csl]
                       [--report text|md|json] [--report-file report.md] [--strict]
 l2w.sh audit <file.docx> [--json]
