@@ -50,6 +50,22 @@ crossrefs:  { mode: static, figure: "Fig.", table: "Table", equation: "({n})", s
 Lengths take units (`1.25in`, `2cm`, `10pt`); a bare number is twips. Line
 spacing is a multiple (`2.0`) or `exact 12pt`.
 
+## Anonymous review copies
+
+`titleBlock.anonymous: true` (built into `neurips` and `acl`) omits the author,
+affiliation and date paragraphs. For any other profile:
+`--set titleBlock.anonymous=true`.
+
+## Auto-detection
+
+`--profile` defaults to `auto`: the class or front-matter `journal:` is matched
+against the bundled names and a table of publisher classes (`elsarticle`/`cas_*`
+→ elsevier, `sn-jnl`/`sn-*` → nature, `science` → science, `achemso` → acs,
+`Definitions_mdpi` → mdpi, `neurips_*`/`iclr*`/`icml*` → neurips,
+`acl`/`emnlp*`/`naacl*` → acl). Conference classes are matched by prefix, so
+`neurips_2027` works next year. Unknown classes fall back to `default` and the
+log says so.
+
 ## Overrides
 
 `--set key=value` (repeatable) overrides one dotted path; values are parsed as
@@ -65,7 +81,15 @@ three overrides, write a profile file that `inherits` the bundled one.
 | MDPI (`mdpi` profile) | `MainText` | `Head1`/`Head2` | `Legend` / `TableCaption` + `TableBody` (8 pt Arial) | `Literature` | A4, 2.5 cm margins, no line numbers, page number inherited from an earlier section |
 | Springer Nature | `Body Text` / `Text Body` | `Heading 1`… | `Caption` | `Bibliography` | `--reference-doc` |
 | Elsevier (elsarticle) | `Body Text` or Normal | `Heading 1`… | `Caption` | `Bibliography` | `--reference-doc`; front matter often uses direct formatting |
+| American Chemical Society | `Body` / `BodyText` | `Heading 1`… | `Figure` / `Table` | `Reference` | `acs` profile (Fast Format: Letter, double spaced, line numbers, superscript cites) |
+| NeurIPS / ICLR / ICML (review copy) | — (single column LaTeX) | — | — | — | `neurips` profile: Letter, 10 pt, 1.5 spacing, line numbers, **anonymous** (`titleBlock.anonymous`) |
+| ACL / EMNLP / NAACL (review copy) | — | — | — | — | `acl` profile: A4, 11 pt, 1.5 spacing, line numbers, **anonymous** |
 | Generic / unknown | Normal | `Heading N` | `Caption` | `Bibliography` | `default` profile |
+
+Conference camera-ready layouts (CVPR, ACL final: two columns) are **not**
+reproduced in Word — say so and point the user to the official LaTeX style
+files. The `neurips`/`acl` profiles are for review copies and co-author
+annotation only.
 
 `profile from-docx` reads these names, the title block (authors, affiliations,
 abstract, keywords), table text size, page geometry, line numbering and whether

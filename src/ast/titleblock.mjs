@@ -52,10 +52,13 @@ export function titleBlockFromLatex(tb, P) {
     slots.push(kind);
     fragments.push(tex);
   };
+  const anonymous = !!P.titleBlock?.anonymous;
   if (tb.title) add("title", tb.title);
-  for (const author of tb.authors) if (author.name) add("author", `${author.name}${author.marks ? `\\textsuperscript{${author.marks}}` : ""}`);
-  for (const aff of tb.affiliations) if (aff.body) add("affiliation", `${aff.marks ? `\\textsuperscript{${aff.marks}}` : ""}${aff.body}`);
-  if (tb.date) add("date", tb.date);
+  if (!anonymous) {
+    for (const author of tb.authors) if (author.name) add("author", `${author.name}${author.marks ? `\\textsuperscript{${author.marks}}` : ""}`);
+    for (const aff of tb.affiliations) if (aff.body) add("affiliation", `${aff.marks ? `\\textsuperscript{${aff.marks}}` : ""}${aff.body}`);
+  }
+  if (!anonymous && tb.date) add("date", tb.date);
   if (tb.abstract) add("abstract", tb.abstract);
   if (tb.keywords) add("keywords", tb.keywords);
   if (!fragments.length) return [];
@@ -110,12 +113,16 @@ export function titleBlockFromMeta(meta, P) {
     out.push(styled("Title", [Para(title)]));
     used.push("title");
   }
-  if (authors.length) {
+  if (authors.length && !P.titleBlock?.anonymous) {
     out.push(styled("Author", authors.map((inlines) => Para(inlines))));
     used.push("author");
+  } else if (authors.length) {
+    used.push("author");
   }
-  if (date?.length) {
+  if (date?.length && !P.titleBlock?.anonymous) {
     out.push(styled("Date", [Para(date)]));
+    used.push("date");
+  } else if (date?.length) {
     used.push("date");
   }
   if (abstract?.length) {

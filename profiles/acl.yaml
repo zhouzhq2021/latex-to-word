@@ -1,0 +1,46 @@
+# ACL / EMNLP / NAACL (ACL Rolling Review) — REVIEW manuscript as a Word file.
+#
+# As with NeurIPS, the camera-ready is LaTeX (two columns, 11 pt, A4). This
+# profile is the single-column review variant for when a Word copy is needed:
+# A4, 11 pt, 1.5 spacing, line numbers, page number centred in the footer,
+# anonymous (ARR submissions are anonymous). The final two-column version
+# is not reproduced in Word — use the official acl-style-files for that.
+#
+# Source: acl-org/acl-style-files formatting.md (A4, 11 pt, review option
+# adds line numbers and page numbers).
+
+name: acl
+inherits: default
+description: "ACL / EMNLP / NAACL review manuscript in Word: A4, single column, 11 pt, 1.5 spacing, line numbers, anonymous."
+
+page:
+  size: a4
+  margins: { top: 2.5cm, bottom: 2.5cm, left: 2.5cm, right: 2.5cm }
+
+lineNumbering: continuous
+pageNumbers: { enabled: true, position: footer, align: center, size: 9pt }
+
+fonts: { latin: Times New Roman, size: 11pt }
+paragraph: { line: 1.5, before: 0pt, after: 0pt, align: justify, firstLineIndent: 0.2in }
+
+title: { size: 15pt, bold: true, align: center, before: 0pt, after: 12pt }
+titleBlock:
+  abstractTitle: Abstract
+  keywordsLabel: null
+  anonymous: true
+  author: { size: 11pt, align: center, before: 0pt, after: 6pt }
+  affiliation: { size: 10pt, align: center, before: 0pt, after: 12pt }
+  abstract: { size: 11pt, align: justify, before: 12pt, after: 12pt, line: 1.15 }
+  abstractHeading: { size: 11pt, bold: true, align: center, before: 12pt, after: 6pt }
+  keywords: { size: 11pt, align: left, before: 0pt, after: 12pt }
+
+headings:
+  numbered: true
+  1: { size: 12pt, bold: true, align: center, before: 12pt, after: 6pt }
+  2: { size: 11pt, bold: true, align: left, before: 10pt, after: 4pt }
+  3: { size: 11pt, bold: false, italic: true, align: left, before: 8pt, after: 4pt }
+
+captions: { size: 9.5pt, align: justify, before: 4pt, after: 12pt }
+tables: { style: three-line, size: 9.5pt }
+citations: { superscript: false }
+references: { headingPattern: "^(References|REFERENCES)$", line: 1.0, before: 6pt, hangingIndent: 0.2in }

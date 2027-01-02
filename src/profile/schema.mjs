@@ -61,6 +61,9 @@ export const DEFAULT_PROFILE = {
     // Paragraphs before the first heading matching these patterns are dropped
     // (running heads, "Short Title: …" boilerplate that follows \maketitle).
     drop: [],
+    // Review manuscripts (NeurIPS, ACL ARR): omit the author and affiliation
+    // paragraphs so the file is anonymous.
+    anonymous: false,
     keywordsLabel: "Keywords:",
     author: { size: null, bold: false, align: "center", before: "0pt", after: "6pt", line: null },
     affiliation: { size: "10pt", align: "center", before: "0pt", after: "12pt", line: 1.0 },
@@ -505,6 +508,7 @@ function compileTitleBlock(tb, body) {
     abstractTitle: tb?.abstractTitle ?? null,
     keywordsLabel: tb?.keywordsLabel ?? "Keywords:",
     drop: (tb?.drop ?? []).map((pattern) => ({ pattern, re: compilePattern(pattern) })),
+    anonymous: !!tb?.anonymous,
   };
   for (const part of TITLE_BLOCK_PARTS) {
     const s = tb?.[part] ?? {};

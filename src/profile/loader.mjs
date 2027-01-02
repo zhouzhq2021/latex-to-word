@@ -90,6 +90,12 @@ export const CLASS_TO_PROFILE = {
   snjnl: "nature", snarticle: "nature", nature: "nature", snbasic: "nature", snmathphysnum: "nature", snmathphysay: "nature", snaps: "nature", snvancouver: "nature", snapa: "nature", snchicago: "nature", snmathphys: "nature", svjour3: "nature", snjournal: "nature",
   // AAAS
   science: "science", aaas: "science", scienceadvances: "science",
+  // American Chemical Society (achemso, the ACS LaTeX class; "acs" style names)
+  achemso: "acs", acs: "acs", jacs: "acs", acsapp: "acs",
+  // ACL Rolling Review and the *ACL family
+  acl: "acl", arr: "acl", emnlp: "acl", naacl: "acl", aclarr: "acl",
+  // NeurIPS / ICLR / ICML (review format)
+  neurips: "neurips", iclr: "neurips", icml: "neurips", nips: "neurips",
   // MDPI
   mdpi: "mdpi", definitionsmdpi: "mdpi",
   // Science Partner Journals
@@ -106,7 +112,11 @@ export function detectProfile({ documentclass = null, journal = null } = {}) {
   // Keys are compared without separators: "sn-jnl", "sn_jnl", "SNJNL" all match.
   const key = String(journal ?? documentclass ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   if (listBundledProfiles().includes(key)) return key;
-  return CLASS_TO_PROFILE[key] ?? "default";
+  if (CLASS_TO_PROFILE[key]) return CLASS_TO_PROFILE[key];
+  // Conference classes carry a year and a variant suffix that changes every
+  // year (neurips_2026, iclr2026_conference, emnlp2023): longest prefix wins.
+  const prefix = Object.keys(CLASS_TO_PROFILE).filter((k) => key.startsWith(k) && k.length >= 4).sort((a, b) => b.length - a.length)[0];
+  return prefix ? CLASS_TO_PROFILE[prefix] : "default";
 }
 
 export function loadProfile(spec = "default", options = {}) {

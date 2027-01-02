@@ -83,6 +83,11 @@ test("the journal is detected from the LaTeX class or front matter, else default
   assert.equal(detectProfile({ documentclass: "sn-mathphys-num" }), "nature");
   assert.equal(detectProfile({ documentclass: "science" }), "science");
   assert.equal(detectProfile({ documentclass: "Definitions_mdpi" }), "mdpi");
+  assert.equal(detectProfile({ documentclass: "achemso" }), "acs");
+  assert.equal(detectProfile({ documentclass: "neurips_2026" }), "neurips");
+  assert.equal(detectProfile({ documentclass: "iclr2026_conference" }), "neurips");
+  assert.equal(detectProfile({ documentclass: "acl" }), "acl");
+  assert.equal(detectProfile({ journal: "ARR" }), "acl");
   assert.equal(detectProfile({ journal: "MDPI" }), "mdpi");
   assert.equal(detectProfile({ journal: "spj" }), "spj");
   assert.equal(detectProfile({ documentclass: "article" }), "default");
@@ -93,7 +98,7 @@ test("the journal is detected from the LaTeX class or front matter, else default
 test("every bundled profile loads, validates and is listed", async () => {
   const { listBundledProfiles, loadProfile } = await import("../../src/profile/loader.mjs");
   const names = listBundledProfiles();
-  for (const name of ["default", "single", "spj", "mdpi", "elsevier", "nature", "science"]) assert.ok(names.includes(name), name);
+  for (const name of ["default", "single", "spj", "mdpi", "elsevier", "nature", "science", "acs", "neurips", "acl"]) assert.ok(names.includes(name), name);
   for (const name of names) {
     const P = loadProfile(name, { set: [] });
     assert.deepEqual(P.problems.filter((p) => p.level === "error"), [], name);
@@ -111,4 +116,11 @@ test("every bundled profile loads, validates and is listed", async () => {
   const elsevier = loadProfile("elsevier", { set: [] });
   assert.equal(elsevier.raw.page.size, "a4");
   assert.equal(elsevier.lineNumbering.mode, "continuous");
+  // ACS Fast Format: Letter, double spaced, superscript citations.
+  const acs = loadProfile("acs", { set: [] });
+  assert.equal(acs.raw.page.size, "letter");
+  assert.equal(acs.paragraph.line.line, 480);
+  assert.equal(acs.citations.superscript, true);
+  // Review profiles are anonymous.
+  for (const name of ["neurips", "acl"]) assert.equal(loadProfile(name, { set: [] }).titleBlock.anonymous, true, name);
 });
