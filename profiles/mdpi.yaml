@@ -1,0 +1,53 @@
+# MDPI journals (Applied Sciences, Materials, Batteries, …): article template.
+#
+# A4 with 2.5 cm side and top margins (2 cm bottom), Times New Roman 12 pt,
+# double-spaced body and references, bold 12 pt first-level headings and
+# italic second-level ones, 8 pt Arial table captions and table text, no line
+# numbers, page number in the footer. Distilled from MDPI's Word article
+# template with `latex-to-word profile from-docx`; the template's own sample
+# paragraphs are 1.5-spaced while its styles say double — the styles win here,
+# as MDPI's instructions ask for double spacing.
+
+name: mdpi
+inherits: default
+description: "MDPI article: A4, 2.5 cm margins, Times New Roman 12 pt, double spaced, 8 pt Arial tables, no line numbers."
+
+page:
+  size: a4
+  margins:
+    top: 2.5cm
+    bottom: 2cm
+    left: 2.5cm
+    right: 2.5cm
+  header: 1.25cm
+  footer: 1.25cm
+
+lineNumbering: none
+pageNumbers: { enabled: true, position: footer, align: center, size: 10pt }
+
+fonts: { latin: Times New Roman, size: 12pt }
+
+paragraph: { line: 2.0, before: 0pt, after: 0pt, align: justify, firstLineIndent: 0pt }
+
+title: { size: 16pt, bold: true, align: center, before: 0pt, after: 12pt }
+titleBlock:
+  abstractTitle: Abstract
+  author: { size: 12pt, italic: true, align: center, before: 0pt, after: 6pt }
+  affiliation: { size: 10pt, align: center, before: 0pt, after: 12pt }
+  abstract: { size: 12pt, align: justify, before: 0pt, after: 12pt, line: 2.0 }
+
+headings:
+  numbered: true
+  1: { size: 12pt, bold: true, align: left, before: 12pt, after: 6pt }
+  2: { size: 12pt, bold: false, italic: true, align: left, before: 10pt, after: 4pt }
+  3: { size: 12pt, bold: false, italic: true, align: left, before: 8pt, after: 4pt }
+
+captions: { size: 9pt, align: justify, before: 6pt, after: 12pt }
+
+tables:
+  style: three-line
+  size: 8pt
+  widths: fit
+  cellMargins: { top: 2pt, bottom: 2pt, left: 3pt, right: 3pt }
+
+references: { headingPattern: "^(References|REFERENCES)$", line: 2.0, hangingIndent: 21.25pt }

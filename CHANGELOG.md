@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Bundled `mdpi` profile (A4, 2.5 cm margins, double spaced, 8 pt Arial tables,
+  no line numbers).
+- `profile from-docx` / `--reference-doc` understand the style names real
+  publisher templates use — Science Partner Journals (`Paragraph`, `Head`,
+  `Level2Head`, `Legend`, `Tabletext`, `Referencesandnotes`, `SX-Title`), MDPI
+  (`MainText`, `Head1`/`Head2`, `Literature`, `TableBody`), Springer Nature and
+  Elsevier variants — and now also extract the title block (authors,
+  affiliations, abstract, keywords), table text size, body first-line indent
+  and table cell text size.
+- When the template's own sample paragraphs contradict its styles (MDPI's body
+  paragraphs are 1.5-spaced while the style says double), the style wins and
+  the contradiction is reported in the profile's `warnings`.
+- Direct formatting on the template's title and headings fills in sizes the
+  styles leave to Normal (MDPI's `Title1` carries no size; its title runs are
+  16 pt).
+
+### Fixed
+
+- Page numbers were reported missing for templates whose last section inherits
+  the footer of an earlier one (MDPI), and a running head without a PAGE field
+  was taken for a page number.
+- The CJK fallback font from a template's `docDefaults` (`MS Mincho`) was
+  reported as the journal's East Asian font.
+- `OpcPackage` wrote untouched *stored* zip entries with the deflate method,
+  which corrupts the archive when a template contains stored parts.
+
 ## [0.1.3] - 2027-01-02
 
 ### Fixed
