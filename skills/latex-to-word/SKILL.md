@@ -45,7 +45,8 @@ installed one, else `npx -y latex-to-word`). Quote paths with spaces.
 3. **Profile** — usually nothing to do: the journal is detected from
    `\documentclass` (`elsarticle`, `sn-jnl`, `Definitions_mdpi`, `science`)
    or front matter `journal:`. Bundled: `elsevier`, `nature` (Springer
-   Nature), `science`, `mdpi`, `spj`, `default`, `single`, `zh-thesis`.
+   Nature), `science`, `acs`, `mdpi`, `spj`, `neurips` and `acl` (anonymous
+   review copies), `default`, `single`, `zh-thesis`.
    Pass `--profile name` when detection is wrong, `--reference-doc
    template.docx` when the journal has a Word template, `--set key=value`
    for one override. Details: `references/profiles.md`.

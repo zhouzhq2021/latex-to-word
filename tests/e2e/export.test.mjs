@@ -292,6 +292,18 @@ test("distillProfile round-trips a generated docx, and fields mode emits valid W
   assert.equal(distilled.title.size, "16pt");
 });
 
+test("an anonymous review profile drops authors, affiliations and the date", { skip }, async () => {
+  const dir = project();
+  const { summary } = await exportDocx({ input: [path.join(dir, "main.tex")], output: path.join(dir, "anon.docx"), profile: "neurips" });
+  assert.equal(summary.errors, 0);
+  const ps = paragraphs(new OpcPackage(fs.readFileSync(path.join(dir, "anon.docx"))));
+  const styles = ps.map((p) => p.style);
+  assert.equal(ps[0].style, "Title");
+  assert.ok(!styles.includes("Author") && !styles.includes("Affiliation") && !styles.includes("Date"), styles.join(","));
+  assert.equal(ps[1].style, "AbstractTitle");
+  assert.match(pkgText(dir, "anon.docx"), /<w:lnNumType/, "review copies carry line numbers");
+});
+
 test("export without --profile applies the journal detected from the document class", { skip }, async () => {
   const dir = project();
   const tex = fs.readFileSync(path.join(dir, "main.tex"), "utf8").replace("\\documentclass[12pt]{article}", "\\documentclass[12pt]{elsarticle}");
@@ -306,3 +318,7 @@ test("export without --profile applies the journal detected from the document cl
   const body = /<w:style [^>]*w:styleId="BodyText"[\s\S]*?<\/w:style>/.exec(stylesXml)?.[0] ?? "";
   assert.match(body, /w:line="480"/, "double spaced");
 });
+
+function pkgText(dir, file) {
+  return new OpcPackage(fs.readFileSync(path.join(dir, file))).getText("word/document.xml");
+}

@@ -70,6 +70,7 @@ title: { size: 16pt, bold: true, align: center, before: 0pt, after: 12pt }
 titleBlock:
   abstractTitle: Abstract
   drop: []                # regexes; paragraphs before the first heading that match are removed
+  anonymous: false        # omit authors, affiliations and the date (anonymous review manuscripts)
   keywordsLabel: "Keywords:"
   author: { size: null, bold: false, align: center, before: 0pt, after: 6pt, line: null }
   affiliation: { size: 10pt, align: center, before: 0pt, after: 12pt, line: 1.0 }
