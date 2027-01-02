@@ -34,3 +34,23 @@ jobs:
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # npm stages new versions: the manifest goes live before the tarball is
+      # served (minutes, occasionally longer). "Workflow green" must mean a
+      # user can install the package, so wait for the tarball, then run it.
+      - name: Wait for the tarball to be served
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          URL="https://registry.npmjs.org/latex-to-word/-/latex-to-word-${VERSION}.tgz"
+          for i in $(seq 1 90); do
+            code=$(curl -sL -o /dev/null -w '%{http_code}' "$URL")
+            if [ "$code" = "200" ]; then echo "tarball live after $((i*20))s"; exit 0; fi
+            sleep 20
+          done
+          echo "tarball still not served after 30 minutes"; exit 1
+      - name: Smoke-test the published package
+        run: |
+          mkdir -p /tmp/smoke && cp -r examples /tmp/smoke/ && cd /tmp/smoke
+          npx -y latex-to-word@latest version
+          npx -y latex-to-word@latest export examples/paper/main.tex -o smoke.docx --report md
+          npx -y latex-to-word@latest audit smoke.docx
