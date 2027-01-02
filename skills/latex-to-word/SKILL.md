@@ -4,7 +4,7 @@ description: Convert LaTeX projects or Markdown into submission-ready Word (.doc
 license: MIT
 metadata:
   author: Zhongquan Zhou
-  version: "0.3.0"
+  version: "0.4.0"
   source: https://github.com/zhouzhq2021/latex-to-word
 ---
 

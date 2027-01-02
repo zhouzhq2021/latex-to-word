@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-03
+
+### Added
+
+- Bundled `acs` (American Chemical Society, Fast Format: US Letter, double
+  spaced, line numbers, superscript citations) and two review-copy profiles
+  for CCF-A machine-learning venues — `neurips` (NeurIPS / ICLR / ICML) and
+  `acl` (ACL / EMNLP / NAACL): single column, line numbers, anonymous. The
+  two-column camera-ready layouts (CVPR, ACL final) are not reproduced in Word.
+- `titleBlock.anonymous: true` omits the author, affiliation and date
+  paragraphs; on by default in `neurips` and `acl`.
+- Conference document classes are matched by prefix, so `neurips_2027` and
+  `iclr2027_conference` resolve without a table update every year.
+
+### Changed
+
+- `docs/preview.png` is rendered at 2560 × 1280 from the real export of
+  `examples/paper` (`scripts/make-preview.py`), replacing the low-resolution
+  PostScript drawing.
+- README (EN/ZH) rewritten around a measured comparison against plain pandoc
+  on the same file, an explicit statement of what differs, a competitor table
+  that claims only verified facts, and a star-history chart.
+
 ## [0.3.0] - 2027-01-02
 
 ### Added
