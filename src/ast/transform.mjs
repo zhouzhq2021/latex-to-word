@@ -162,6 +162,7 @@ export function transformAst(ast, P, ctx, report) {
   });
   recordEquations(ast, P, ctx);
   ast.blocks = rebuildBlocks(ast.blocks, P, ctx, report, {});
+  stableHeaderIds(ast);
   collectTargets(ast, P, ctx);
   if (P.numberedHeadings) numberHeadings(ctx, report, P);
   resolveCrossrefs(ast, P, ctx, report);
@@ -173,6 +174,30 @@ export function transformAst(ast, P, ctx, report) {
   report.counts.labels = ctx.labels.length;
   report.counts.equationsNumbered = ctx.equations.filter((e) => e.number != null).length;
   return ast;
+}
+
+/**
+ * Give every heading without an explicit id a stable one (`sec-1`, `sec-1-2`).
+ * pandoc generates ids for id-less headers itself, and from 3.15 on it
+ * hashes them per run — so a `\ref` link that carries pass 1's id pointed at
+ * a bookmark pass 2 never wrote. Explicit ids also make Word bookmarks
+ * readable and TOC/REF fields stable across exports.
+ */
+function stableHeaderIds(ast) {
+  const counters = [0, 0, 0, 0, 0, 0];
+  const walk = (blocks) => {
+    for (const block of blocks) {
+      if (block.t === "Header") {
+        const level = Math.min(Math.max(block.c[0], 1), 6);
+        counters[level - 1] += 1;
+        for (let l = level; l < counters.length; l++) counters[l] = 0;
+        if (!block.c[1][0]) block.c[1][0] = `sec-${counters.slice(0, level).join("-")}`;
+      } else if (block.t === "Div" || block.t === "BlockQuote") walk(block.c[1] ?? block.c);
+      else if (block.t === "BulletList") block.c.forEach(walk);
+      else if (block.t === "OrderedList") block.c[1].forEach(walk);
+    }
+  };
+  walk(ast.blocks);
 }
 
 /** Expand \ce, \pu and siunitx macros inside a math span to plain TeX. */
