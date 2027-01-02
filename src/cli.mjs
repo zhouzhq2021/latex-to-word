@@ -19,7 +19,7 @@ import { stringifyYaml } from "./profile/yaml.mjs";
 import { findPandoc, pandocVersion, versionSupported, which } from "./ast/pandoc.mjs";
 
 // Read from package.json so `latex-to-word version` never lags a release.
-const VERSION = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+export const VERSION = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 const BUNDLED = listBundledProfiles().join(", ");
 
