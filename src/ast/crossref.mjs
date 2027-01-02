@@ -238,6 +238,20 @@ function field(instr, cached) {
  * is prepended. Unnumbered targets referenced by `\pageref` get an empty
  * `l2w_pg_...` bookmark.
  */
+let rawBookmarkId = 3000;
+
+/**
+ * A Word bookmark written as raw OOXML around `inlines`. pandoc's docx
+ * writer hashes the names of bookmarks it derives from Span/Header ids
+ (from 3.15 on), which would leave every REF field below pointing at
+ * nothing; writing the bookmark ourselves keeps the name we chose.
+ */
+function rawBookmark(name, inlines) {
+  const id = rawBookmarkId++;
+  const esc = xmlName(name);
+  return [RawInline("openxml", `<w:bookmarkStart w:id="${id}" w:name="${esc}"/>`), ...inlines, RawInline("openxml", `<w:bookmarkEnd w:id="${id}"/>`)];
+}
+
 function wrapCaptionNumbers(ast, targets, names, pagerefLabels, report) {
   let wrapped = 0;
   const wrap = (block, label) => {
@@ -256,13 +270,13 @@ function wrapCaptionNumbers(ast, targets, names, pagerefLabels, report) {
         const matchStart = labelled ? m.index + m[0].lastIndexOf(m[1]) : m.index + m[0].indexOf(m[1]);
         const split = splitAt(cb.c, matchStart, matchStart + m[1].length);
         if (!split) continue;
-        cb.c = [...split.before, Span(mkAttr(bmName), [Str(m[1])]), ...split.after];
+        cb.c = [...split.before, ...rawBookmark(bmName, [Str(m[1])]), ...split.after];
         wrapped++;
         return;
       }
       // Standard LaTeX caption without printed prefix: prepend one carrying the bookmark.
       const kindWord = target.type === "table" ? names.table : names.figure;
-      cb.c = [Strong([Str(`${kindWord} `), Span(mkAttr(bmName), [Str(target.number)]), Str(".")]), Space(), ...cb.c];
+      cb.c = [Strong([Str(`${kindWord} `), ...rawBookmark(bmName, [Str(target.number)]), Str(".")]), Space(), ...cb.c];
       wrapped++;
       return;
     }
@@ -277,7 +291,7 @@ function wrapCaptionNumbers(ast, targets, names, pagerefLabels, report) {
       } else if (block.t === "Header") {
         const label = block.c[1][0];
         if (label && pagerefLabels.has(label)) {
-          block.c[2].unshift(Span(mkAttr(fieldBookmark("l2w_pg", label)), []));
+          block.c[2].unshift(...rawBookmark(fieldBookmark("l2w_pg", label), []));
           pagerefLabels.delete(label);
         }
       }
