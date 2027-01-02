@@ -168,7 +168,9 @@ export class OpcPackage {
       const data = entry.changed ? zlib.deflateRawSync(entry.raw, { level: 9 }) : entry.raw;
       const stored = entry.changed && data.length >= entry.raw.length ? entry.raw : null;
       const payload = stored ?? data;
-      const method = stored ? 0 : 8;
+      // Untouched entries keep their bytes, so they must also keep their
+      // method: a stored (method 0) entry relabelled as deflate would corrupt the archive.
+      const method = entry.changed ? (stored ? 0 : 8) : entry.method;
       const flags = entry.changed ? FLAG_UTF8 : entry.flags & FLAG_MASK_KEEP;
       const versionNeeded = entry.changed ? 20 : Math.max(20, entry.versionNeeded);
       const crc = entry.changed ? crc32(entry.raw) : entry.crc;

@@ -92,7 +92,26 @@ node bin/cli.mjs export examples/paper/notes.md -o notes.docx               # �
 | 排版细节 | 图表引用加粗、文献上标、不断行空格、负号、度数符号、CJK 字体提示 | 同左 |
 | 页面 | 纸张/边距、行号、页脚页码、双倍行距、标题样式、标题样式、文献表 | 同左 |
 
-内置 profile：`default`（Times 12 pt、双倍行距、行号）、`spj`（Science Partner Journal 格式）、`single`（单倍行距）、`zh-thesis`（中文论文骨架）。
+### 期刊适配
+
+同一份稿件，换个参数就是另一个期刊的格式：
+
+| Profile | 适用 | 设定了什么 |
+|---|---|---|
+| `default` | 通用投稿 | Times 12 pt、双倍行距、连续行号、页码 |
+| `spj` | Science Partner Journals（*Energy Material Advances*、*Biomaterials Research* 等） | Letter、1.25 in 边距、Times 11 pt、正文图表引用加粗、三线表 |
+| `mdpi` | MDPI 期刊（*Applied Sciences*、*Materials*、*Batteries* 等） | A4、2.5 cm 边距、Times 12 pt、双倍行距、8 pt Arial 表格、无行号、章节编号 |
+| `single` | 报告、自有行距要求的论文 | 以上全部，单倍行距 |
+| `zh-thesis` | 中文论文 | CJK 字体、首行缩进两字、`参考文献` 标题 |
+
+其他期刊：把它的 Word 模板交给工具。
+
+```bash
+latex-to-word profile from-docx Elsevier-template.docx -o elsevier.yaml   # 提炼字体、行距、标题、图注、页面设置、标题区
+latex-to-word export main.tex --profile elsevier.yaml                       # 或直接 --reference-doc Elsevier-template.docx
+```
+
+提炼器认识出版社实际使用的样式名——`Paragraph`/`Head`/`Legend`（Science Partner Journals）、`MainText`/`Head1`/`Literature`（MDPI）、`Body Text`/`Heading 1`（Springer Nature、Elsevier）——页码从页脚的 PAGE 域读取而不是猜测；当模板的示例文字与其自身样式矛盾时，会在 `warnings` 里说明，而不是替你猜。模板本身不会进入本仓库，只记录样式名。
 
 ## 工作原理
 
@@ -118,6 +137,10 @@ mkdir -p ~/.agents/skills && ln -s "$(pwd)/skills/latex-to-word" ~/.agents/skill
 ```
 
 之后说「把这个 LaTeX 工程导出成投稿用 Word」或 "convert this LaTeX project to Word for journal submission" 就会触发 skill 的工作流：`doctor` → `inspect` → 选 profile 导出 → 读报告 → 验证 → 交付。
+
+## 社区
+
+提问与展示欢迎到 [Discussions](https://github.com/zhouzhq2021/latex-to-word/discussions)；Bug 与期刊 profile 需求请提 [Issue](https://github.com/zhouzhq2021/latex-to-word/issues)（各有专属表单）。安全问题见 [SECURITY.md](SECURITY.md)。一切都在本地运行——稿件不会离开你的电脑。
 
 ## 局限
 

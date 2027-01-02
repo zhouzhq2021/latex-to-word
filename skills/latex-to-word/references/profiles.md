@@ -57,6 +57,24 @@ YAML scalars, so `--set tables.style=grid`, `--set page.margins.left=2cm`,
 `--set equations.numbers=none` all work. For anything with more than two or
 three overrides, write a profile file that `inherits` the bundled one.
 
+## Publisher templates at a glance
+
+| Publisher | Running text | Section headings | Figure legend / table title | References | Notes |
+|---|---|---|---|---|---|
+| Science Partner Journals (`spj` profile) | `Paragraph` (0.5 in first-line indent) | `Head`, `Level2Head`, `Subhead` | `Legend` / `TableTitle` | `Referencesandnotes` | Letter, 0.56/1.38 in margins, continuous line numbers, footer page number; double spacing comes from the guide, not the style |
+| MDPI (`mdpi` profile) | `MainText` | `Head1`/`Head2` | `Legend` / `TableCaption` + `TableBody` (8 pt Arial) | `Literature` | A4, 2.5 cm margins, no line numbers, page number inherited from an earlier section |
+| Springer Nature | `Body Text` / `Text Body` | `Heading 1`… | `Caption` | `Bibliography` | `--reference-doc` |
+| Elsevier (elsarticle) | `Body Text` or Normal | `Heading 1`… | `Caption` | `Bibliography` | `--reference-doc`; front matter often uses direct formatting |
+| Generic / unknown | Normal | `Heading N` | `Caption` | `Bibliography` | `default` profile |
+
+`profile from-docx` reads these names, the title block (authors, affiliations,
+abstract, keywords), table text size, page geometry, line numbering and whether
+a footer carries a PAGE field. What the template says nowhere (a title style
+that only inherits Normal's size) is filled from the formatting of the
+template's own paragraphs, and anything that contradicts a style is listed in
+the profile's `warnings` — read them, confirm against the journal's guide, and
+set the value explicitly.
+
 ## Journal templates
 
 `profile from-docx journal-template.docx --out journal.yaml` reads Normal /

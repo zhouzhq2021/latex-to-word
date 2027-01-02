@@ -94,7 +94,26 @@ three-line table — and the resolved "Figure 1, Table 1, Eq. (1)" in the text.
 | Typography | bold figure/table callouts, raised citations, non-breaking spaces, minus signs, degree sign, CJK font hints | same |
 | Layout | page size/margins, line numbers, page numbers footer, double spacing, heading styles, caption styles, reference list | same |
 
-Bundled profiles: `default` (Times 12 pt, double spaced, line numbers), `spj` (Science Partner Journal format), `single` (single spaced), `zh-thesis` (CJK skeleton).
+### Journal profiles
+
+The same manuscript, four journals, one flag:
+
+| Profile | For | What it sets |
+|---|---|---|
+| `default` | Generic submission | Times 12 pt, double spaced, continuous line numbers, page numbers |
+| `spj` | Science Partner Journals (*Energy Material Advances*, *Biomaterials Research*, …) | Letter, 1.25 in margins, Times 11 pt, bold main-text figure callouts, three-line tables |
+| `mdpi` | MDPI journals (*Applied Sciences*, *Materials*, *Batteries*, …) | A4, 2.5 cm margins, Times 12 pt, double spaced, 8 pt Arial tables, no line numbers, numbered headings |
+| `single` | Reports, theses with their own spacing | Everything above, single spaced |
+| `zh-thesis` | 中文论文 | CJK fonts, 2-character first-line indent, `参考文献` heading |
+
+Any other journal: hand its Word template to the tool.
+
+```bash
+latex-to-word profile from-docx Elsevier-template.docx -o elsevier.yaml   # distil fonts, spacing, headings, captions, page setup, title block
+latex-to-word export main.tex --profile elsevier.yaml                       # or just: --reference-doc Elsevier-template.docx
+```
+
+The distiller knows the style names publishers actually use — `Paragraph`/`Head`/`Legend` (Science Partner Journals), `MainText`/`Head1`/`Literature` (MDPI), `Body Text`/`Heading 1` (Springer Nature, Elsevier) — reads page numbers from footer PAGE fields rather than guessing, and when a template's sample text contradicts its own styles it says so in `warnings` instead of guessing. Templates are never committed to this repository; only the names are known.
 
 ## How it works
 
@@ -120,6 +139,10 @@ mkdir -p ~/.agents/skills && ln -s "$(pwd)/skills/latex-to-word" ~/.agents/skill
 ```
 
 Then "convert this LaTeX project to Word for journal submission" (or 中文「把这篇 LaTeX 导出成 Word 投稿件」) triggers the skill's workflow: `doctor` → `inspect` → export with the right profile → read the report → verify → deliver.
+
+## Community
+
+Questions and showcase posts are welcome in [Discussions](https://github.com/zhouzhq2021/latex-to-word/discussions); bugs and journal-profile requests in [Issues](https://github.com/zhouzhq2021/latex-to-word/issues) (there is a form for each). Security reports: [SECURITY.md](SECURITY.md). Everything runs locally — manuscripts never leave your machine.
 
 ## Limitations
 

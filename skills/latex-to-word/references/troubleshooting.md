@@ -23,6 +23,10 @@
 | Double spacing lost | style not applied | Check the profile's `paragraph.line`; Word: Styles pane → Body Text |
 | Chinese text in wrong font | `fonts.eastAsia` null | `--set fonts.eastAsia=SimSun --set fonts.language=zh-CN` |
 | `input not found` | wrong path | Absolute path, or run from the project directory |
+| `profile from-docx` reports `warnings: body style says … the template's own paragraphs use …` | the template's sample text contradicts its styles (common in MDPI) | Follow the journal's guide; set the value explicitly (`--set paragraph.line=2.0`) |
+| Journal template leaves title/headings at body size | the styles inherit Normal's size; the template formats runs directly | `from-docx` reads the template's run formatting; if the result still looks wrong, set `title.size` / `headings.N.size` by hand |
+| Page numbers missing with `--reference-doc` | the template's last section inherits an earlier footer | Fixed since 0.2.0; otherwise `--set pageNumbers.enabled=true` |
+| Template is a publisher PDF, not `.docx` | only Word templates can be distilled | Distil nothing: read the guide, write a YAML profile from `profiles/default.yaml` keys |
 
 ## Reading the report
 
