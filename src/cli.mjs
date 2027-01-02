@@ -18,7 +18,8 @@ import { distillProfile } from "./docx/distill.mjs";
 import { stringifyYaml } from "./profile/yaml.mjs";
 import { findPandoc, pandocVersion, versionSupported, which } from "./ast/pandoc.mjs";
 
-export const VERSION = "0.1.1";
+// Read from package.json so `latex-to-word version` never lags a release.
+export const VERSION = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 const BUNDLED = listBundledProfiles().join(", ");
 

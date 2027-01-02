@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2027-01-02
+
+### Fixed
+
+- `latex-to-word version` and the help banner reported 0.1.1 on the 0.1.2
+  package: the version was hard-coded in `src/cli.mjs`. It is now read from
+  `package.json`, the skill's `version` follows it, and a test guards both.
+
 ## [0.1.2] - 2027-01-02
 
 ### Fixed
