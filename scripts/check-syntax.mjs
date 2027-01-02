@@ -42,6 +42,10 @@ for (const skillDir of walk(path.join(root, "skills")).filter((f) => f.endsWith(
     else if (description.length > 1024) fail(`${path.relative(root, skillDir)}: description longer than 1024 characters`);
   }
   if (lines >= 500) fail(`${path.relative(root, skillDir)}: ${lines} lines (limit 500)`);
+  // SKILL.md's version must follow package.json.
+  const pkgVersion = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
+  const skillVersion = /^\s+version:\s*"?([^"\n]+)"?\s*$/m.exec(front?.[1] ?? "")?.[1];
+  if (skillVersion && skillVersion !== pkgVersion) fail(`${path.relative(root, skillDir)}: version ${skillVersion} differs from package.json ${pkgVersion}`);
 }
 
 if (failed) {

@@ -1,6 +1,6 @@
 {
   "name": "latex-to-word",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Deterministic LaTeX / Markdown to submission-ready Word (.docx): a pandoc-based engine with journal profiles, native OMML equations, three-line tables, line numbers, and an Agent Skill wrapper.",
   "license": "MIT",
   "type": "module",

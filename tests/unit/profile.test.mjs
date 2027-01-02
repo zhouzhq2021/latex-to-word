@@ -66,3 +66,11 @@ test("titleBlock.dropPatterns aliases titleBlock.drop and spj drops running-titl
   const spj = loadProfile("spj", { set: [] });
   assert.ok(spj.titleBlock.drop.some((rule) => rule.re?.test("Short Title: My Paper")));
 });
+
+test("the CLI reports package.json's version, and so does the skill", async () => {
+  const { VERSION } = await import("../../src/cli.mjs");
+  const pkg = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  assert.equal(VERSION, pkg.version);
+  const skill = fs.readFileSync(new URL("../../skills/latex-to-word/SKILL.md", import.meta.url), "utf8");
+  assert.match(skill, new RegExp(`^\\s+version: "?${pkg.version.replace(/\\./g, "\\.")}"?\\s*$`, "m"));
+});
